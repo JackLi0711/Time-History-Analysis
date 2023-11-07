@@ -1,0 +1,14 @@
+*雜項
+*DataGeneration/PISA3D_Batch_500nodes.exe
+
+*GroundMotionPreprocessing/AriasIntensityCropping/
+*GroundMotionPreprocessing/Spectrums/
+
+*Interpretability/feature_importance_results/
+*Interpretability/tsne_results/
+
+*Visualization/ground_motions/
+*Visualization/scaled_spectrum/
+*Visualization/spectrum/
+
+*test_AbsAcc.ipynb
