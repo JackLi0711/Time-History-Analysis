@@ -1,25 +1,37 @@
 '''
 beam sections:
-(1) 350x200x9x16
-(2) 350x200x9x20
-(3) 350x200x12x22
-(4) 375x200x12x25
-(5) 375x250x12x25
-(6) 375x250x12x28
-(7) 400x250x16x32
-(8) 400x250x16x36
-(9) 400x300x16x36
+(1)  350x200x9x16
+(2)  350x200x9x20
+(3)  350x200x12x22
+(4)  375x200x12x25
+(5)  375x250x12x25
+(6)  375x250x12x28
+(7)  400x250x16x32
+(8)  400x250x16x36
+(9)  400x300x16x36
+(10) 500x350x16x40
+(11) 500x350x20x45
+(12) 500x350x22x45
+(13) 600x350x25x45
+(14) 600x350x25x50
+(15) 600x400x25x50
 
 column sections:
-(1) 350x350x20
-(2) 350x350x22
-(3) 350x350x25
-(4) 375x375x28
-(5) 375x375x32
-(6) 375x375x36
-(7) 400x400x40
-(8) 400x400x45
-(9) 400x400x50
+(1)  350x350x20
+(2)  350x350x22
+(3)  350x350x25
+(4)  375x375x28
+(5)  375x375x32
+(6)  375x375x36
+(7)  400x400x40
+(8)  400x400x45
+(9)  400x400x50
+(10) 500x500x40
+(11) 500x500x45
+(12) 500x500x50
+(13) 600x600040
+(14) 600x600x45
+(15) 600x600x50
 '''
 
 
@@ -235,6 +247,131 @@ beam_sections.append({
      'color': [90, 24, 90]
 })
 
+beam_sections.append({
+     'name': '500x350x16x40',
+     'H(mm)': 500,
+     'B(mm)': 350,
+     't_f(mm)': 40,
+     't_w(mm)': 16,
+     'A(cm2)': 347.20,
+     'J(cm4)': 1475.580,
+     'I_y(cm4)': 28597.669,
+     'I_z(cm4)': 158731.733,
+     'S_y(cm3)': 1634.153,
+     'S_z(cm3)': 6334.869,
+     'Av_y(cm2)': (500/10) * (16/10),
+     'Av_z(cm2)': 5/6 * (2 * (350/10) * (40/10)),
+     'My_z(kN-mm)': 6334.869 * 1e+3 * YIELDING_STRESS,
+     'Z_z(cm3)': 6334.869 * BEAM_SHAPE_FACTOR,
+     'Mp_y(kN-mm)': 1634.153 * 1e+3 * BEAM_SHAPE_FACTOR * YIELDING_STRESS,
+     'Mp_z(kN-mm)': 6334.869 * 1e+3 * BEAM_SHAPE_FACTOR * YIELDING_STRESS,
+     'color': [90, 24, 90]
+})
+
+beam_sections.append({
+     'name': '500x350x20x45',
+     'H(mm)': 500,
+     'B(mm)': 350,
+     't_f(mm)': 45,
+     't_w(mm)': 20,
+     'A(cm2)': 397.00,
+     'J(cm4)': 2118.130,
+     'I_y(cm4)': 32183.583,
+     'I_z(cm4)': 175050.583,
+     'S_y(cm3)': 1839.062,
+     'S_z(cm3)': 7002.023,
+     'Av_y(cm2)': (500/10) * (20/10),
+     'Av_z(cm2)': 5/6 * (2 * (350/10) * (45/10)),
+     'My_z(kN-mm)': 7002.023 * 1e+3 * YIELDING_STRESS,
+     'Z_z(cm3)': 7002.023 * BEAM_SHAPE_FACTOR,
+     'Mp_y(kN-mm)': 1839.062 * 1e+3 * BEAM_SHAPE_FACTOR * YIELDING_STRESS,
+     'Mp_z(kN-mm)': 7002.023 * 1e+3 * BEAM_SHAPE_FACTOR * YIELDING_STRESS,
+     'color': [90, 24, 90]
+})
+
+beam_sections.append({
+     'name': '500x350x22x45',
+     'H(mm)': 500,
+     'B(mm)': 350,
+     't_f(mm)': 45,
+     't_w(mm)': 22,
+     'A(cm2)': 405.20,
+     'J(cm4)': 2164.340,
+     'I_y(cm4)': 32192.631,
+     'I_z(cm4)': 176199.267,
+     'S_y(cm3)': 1839.579,
+     'S_z(cm3)': 7047.971,
+     'Av_y(cm2)': (500/10) * (22/10),
+     'Av_z(cm2)': 5/6 * (2 * (350/10) * (45/10)),
+     'My_z(kN-mm)': 7047.971 * 1e+3 * YIELDING_STRESS,
+     'Z_z(cm3)': 7047.971 * BEAM_SHAPE_FACTOR,
+     'Mp_y(kN-mm)': 1839.579 * 1e+3 * BEAM_SHAPE_FACTOR * YIELDING_STRESS,
+     'Mp_z(kN-mm)': 7047.971 * 1e+3 * BEAM_SHAPE_FACTOR * YIELDING_STRESS,
+     'color': [90, 24, 90]
+})
+
+beam_sections.append({
+     'name': '600x350x25x45',
+     'H(mm)': 600,
+     'B(mm)': 350,
+     't_f(mm)': 45,
+     't_w(mm)': 25,
+     'A(cm2)': 442.50,
+     'J(cm4)': 2310.340,
+     'I_y(cm4)': 32222.656,
+     'I_z(cm4)': 270736.875,
+     'S_y(cm3)': 1841.295,
+     'S_z(cm3)': 9024.563,
+     'Av_y(cm2)': (600/10) * (25/10),
+     'Av_z(cm2)': 5/6 * (2 * (350/10) * (45/10)),
+     'My_z(kN-mm)': 9024.563 * 1e+3 * YIELDING_STRESS,
+     'Z_z(cm3)': 9024.563 * BEAM_SHAPE_FACTOR,
+     'Mp_y(kN-mm)': 1841.295 * 1e+3 * BEAM_SHAPE_FACTOR * YIELDING_STRESS,
+     'Mp_z(kN-mm)': 9024.563 * 1e+3 * BEAM_SHAPE_FACTOR * YIELDING_STRESS,
+     'color': [90, 24, 90]
+})
+
+beam_sections.append({
+     'name': '600x350x25x50',
+     'H(mm)': 600,
+     'B(mm)': 350,
+     't_f(mm)': 50,
+     't_w(mm)': 25,
+     'A(cm2)': 475.00,
+     'J(cm4)': 3021.090,
+     'I_y(cm4)': 35794.271,
+     'I_z(cm4)': 291458.333,
+     'S_y(cm3)': 2045.387,
+     'S_z(cm3)': 9715.278,
+     'Av_y(cm2)': (600/10) * (25/10),
+     'Av_z(cm2)': 5/6 * (2 * (350/10) * (50/10)),
+     'My_z(kN-mm)': 9715.278 * 1e+3 * YIELDING_STRESS,
+     'Z_z(cm3)': 9715.278 * BEAM_SHAPE_FACTOR,
+     'Mp_y(kN-mm)': 2045.387 * 1e+3 * BEAM_SHAPE_FACTOR * YIELDING_STRESS,
+     'Mp_z(kN-mm)': 9715.278 * 1e+3 * BEAM_SHAPE_FACTOR * YIELDING_STRESS,
+     'color': [90, 24, 90]
+})
+
+beam_sections.append({
+     'name': '600x400x25x50',
+     'H(mm)': 600,
+     'B(mm)': 400,
+     't_f(mm)': 50,
+     't_w(mm)': 25,
+     'A(cm2)': 525.00,
+     'J(cm4)': 3437.370,
+     'I_y(cm4)': 53398.438,
+     'I_z(cm4)': 329375.000,
+     'S_y(cm3)': 2669.922,
+     'S_z(cm3)': 10979.167,
+     'Av_y(cm2)': (600/10) * (25/10),
+     'Av_z(cm2)': 5/6 * (2 * (400/10) * (50/10)),
+     'My_z(kN-mm)': 10979.167 * 1e+3 * YIELDING_STRESS,
+     'Z_z(cm3)': 10979.167 * BEAM_SHAPE_FACTOR,
+     'Mp_y(kN-mm)': 2669.922 * 1e+3 * BEAM_SHAPE_FACTOR * YIELDING_STRESS,
+     'Mp_z(kN-mm)': 10979.167 * 1e+3 * BEAM_SHAPE_FACTOR * YIELDING_STRESS,
+     'color': [90, 24, 90]
+})
 
 
 
@@ -419,7 +556,125 @@ column_sections.append({
      'color': [54, 123, 32]
 })
 
+column_sections.append({
+     'name': '500x500x40',
+     'H(mm)': 500,
+     'B(mm)': 500,
+     't_f(mm)': 40,
+     't_w(mm)': 40,
+     'A(cm2)': 736.00,
+     'J(cm4)': 407726.000,
+     'I_y(cm4)': 261525.333,
+     'I_z(cm4)': 261525.333,
+     'S_y(cm3)': 10461.013,
+     'S_z(cm3)': 10461.013,
+     'Av_y(cm2)': 2 * (500/10) * (40/10),
+     'Av_z(cm2)': 2 * (500/10) * (40/10),
+     'My_z(kN-mm)': 10461.013 * 1e+3 * YIELDING_STRESS,
+     'Z_z(cm3)': 10461.013 * COLUMN_SHAPE_FACTOR,
+     'Mp_z(kN-mm)': 10461.013 * 1e+3 * COLUMN_SHAPE_FACTOR * YIELDING_STRESS,
+     'color': [54, 123, 32]
+})
 
+column_sections.append({
+     'name': '500x500x45',
+     'H(mm)': 500,
+     'B(mm)': 500,
+     't_f(mm)': 45,
+     't_w(mm)': 45,
+     'A(cm2)': 819.00,
+     'J(cm4)': 446151.000,
+     'I_y(cm4)': 285353.250,
+     'I_z(cm4)': 285353.250,
+     'S_y(cm3)': 11414.130,
+     'S_z(cm3)': 11414.130,
+     'Av_y(cm2)': 2 * (500/10) * (45/10),
+     'Av_z(cm2)': 2 * (500/10) * (45/10),
+     'My_z(kN-mm)': 11414.130 * 1e+3 * YIELDING_STRESS,
+     'Z_z(cm3)': 11414.130 * COLUMN_SHAPE_FACTOR,
+     'Mp_z(kN-mm)': 11414.130 * 1e+3 * COLUMN_SHAPE_FACTOR * YIELDING_STRESS,
+     'color': [54, 123, 32]
+})
+
+column_sections.append({
+     'name': '500x500x50',
+     'H(mm)': 500,
+     'B(mm)': 500,
+     't_f(mm)': 50,
+     't_w(mm)': 50,
+     'A(cm2)': 900.00,
+     'J(cm4)': 482806.000,
+     'I_y(cm4)': 307500.000,
+     'I_z(cm4)': 307500.000,
+     'S_y(cm3)': 12300.000,
+     'S_z(cm3)': 12300.000,
+     'Av_y(cm2)': 2 * (500/10) * (50/10),
+     'Av_z(cm2)': 2 * (500/10) * (50/10),
+     'My_z(kN-mm)': 12300.000 * 1e+3 * YIELDING_STRESS,
+     'Z_z(cm3)': 12300.000 * COLUMN_SHAPE_FACTOR,
+     'Mp_z(kN-mm)': 12300.000 * 1e+3 * COLUMN_SHAPE_FACTOR * YIELDING_STRESS,
+     'color': [54, 123, 32]
+})
+
+column_sections.append({
+     'name': '600x600x40',
+     'H(mm)': 600,
+     'B(mm)': 600,
+     't_f(mm)': 40,
+     't_w(mm)': 40,
+     'A(cm2)': 896.00,
+     'J(cm4)': 729132.000,
+     'I_y(cm4)': 470698.667,
+     'I_z(cm4)': 470698.667,
+     'S_y(cm3)': 15689.956,
+     'S_z(cm3)': 15689.956,
+     'Av_y(cm2)': 2 * (600/10) * (40/10),
+     'Av_z(cm2)': 2 * (600/10) * (40/10),
+     'My_z(kN-mm)': 15689.956 * 1e+3 * YIELDING_STRESS,
+     'Z_z(cm3)': 15689.956 * COLUMN_SHAPE_FACTOR,
+     'Mp_z(kN-mm)': 15689.956 * 1e+3 * COLUMN_SHAPE_FACTOR * YIELDING_STRESS,
+     'color': [54, 123, 32]
+})
+
+column_sections.append({
+     'name': '600x600x45',
+     'H(mm)': 600,
+     'B(mm)': 600,
+     't_f(mm)': 45,
+     't_w(mm)': 45,
+     'A(cm2)': 999.00,
+     'J(cm4)': 801938.000,
+     'I_y(cm4)': 516233.250,
+     'I_z(cm4)': 516233.250,
+     'S_y(cm3)': 17207.775,
+     'S_z(cm3)': 17207.775,
+     'Av_y(cm2)': 2 * (600/10) * (45/10),
+     'Av_z(cm2)': 2 * (600/10) * (45/10),
+     'My_z(kN-mm)': 17207.775 * 1e+3 * YIELDING_STRESS,
+     'Z_z(cm3)': 17207.775 * COLUMN_SHAPE_FACTOR,
+     'Mp_z(kN-mm)': 17207.775 * 1e+3 * COLUMN_SHAPE_FACTOR * YIELDING_STRESS,
+     'color': [54, 123, 32]
+})
+
+column_sections.append({
+     'name': '600x600x50',
+     'H(mm)': 600,
+     'B(mm)': 600,
+     't_f(mm)': 50,
+     't_w(mm)': 50,
+     'A(cm2)': 1100.00,
+     'J(cm4)': 871829.000,
+     'I_y(cm4)': 559166.667,
+     'I_z(cm4)': 559166.667,
+     'S_y(cm3)': 18638.889,
+     'S_z(cm3)': 18638.889,
+     'Av_y(cm2)': 2 * (600/10) * (50/10),
+     'Av_z(cm2)': 2 * (600/10) * (50/10),
+     'My_z(kN-mm)': 18638.889 * 1e+3 * YIELDING_STRESS,
+     'Z_z(cm3)': 18638.889 * COLUMN_SHAPE_FACTOR,
+     'Mp_z(kN-mm)': 18638.889 * 1e+3 * COLUMN_SHAPE_FACTOR * YIELDING_STRESS,
+     'color': [54, 123, 32]
+})
 
 
 
@@ -619,6 +874,125 @@ beam_section_dict['400x300x16x36'] = {
      'color': [90, 24, 90]
 }
 
+beam_section_dict['500x350x16x40'] = {
+     'H(mm)': 500,
+     'B(mm)': 350,
+     't_f(mm)': 40,
+     't_w(mm)': 16,
+     'A(cm2)': 347.20,
+     'J(cm4)': 1475.580,
+     'I_y(cm4)': 28597.669,
+     'I_z(cm4)': 158731.733,
+     'S_y(cm3)': 1634.153,
+     'S_z(cm3)': 6334.869,
+     'Av_y(cm2)': (500/10) * (16/10),
+     'Av_z(cm2)': 5/6 * (2 * (350/10) * (40/10)),
+     'My_z(kN-mm)': 6334.869 * 1e+3 * YIELDING_STRESS,
+     'Z_z(cm3)': 6334.869 * BEAM_SHAPE_FACTOR,
+     'Mp_y(kN-mm)': 1634.153 * 1e+3 * BEAM_SHAPE_FACTOR * YIELDING_STRESS,
+     'Mp_z(kN-mm)': 6334.869 * 1e+3 * BEAM_SHAPE_FACTOR * YIELDING_STRESS,
+     'color': [90, 24, 90]
+}
+
+beam_section_dict['500x350x20x45'] = {
+     'H(mm)': 500,
+     'B(mm)': 350,
+     't_f(mm)': 45,
+     't_w(mm)': 20,
+     'A(cm2)': 397.00,
+     'J(cm4)': 2118.130,
+     'I_y(cm4)': 32183.583,
+     'I_z(cm4)': 175050.583,
+     'S_y(cm3)': 1839.062,
+     'S_z(cm3)': 7002.023,
+     'Av_y(cm2)': (500/10) * (20/10),
+     'Av_z(cm2)': 5/6 * (2 * (350/10) * (45/10)),
+     'My_z(kN-mm)': 7002.023 * 1e+3 * YIELDING_STRESS,
+     'Z_z(cm3)': 7002.023 * BEAM_SHAPE_FACTOR,
+     'Mp_y(kN-mm)': 1839.062 * 1e+3 * BEAM_SHAPE_FACTOR * YIELDING_STRESS,
+     'Mp_z(kN-mm)': 7002.023 * 1e+3 * BEAM_SHAPE_FACTOR * YIELDING_STRESS,
+     'color': [90, 24, 90]
+}
+
+beam_section_dict['500x350x22x45'] = {
+     'H(mm)': 500,
+     'B(mm)': 350,
+     't_f(mm)': 45,
+     't_w(mm)': 22,
+     'A(cm2)': 405.20,
+     'J(cm4)': 2164.340,
+     'I_y(cm4)': 32192.631,
+     'I_z(cm4)': 176199.267,
+     'S_y(cm3)': 1839.579,
+     'S_z(cm3)': 7047.971,
+     'Av_y(cm2)': (500/10) * (22/10),
+     'Av_z(cm2)': 5/6 * (2 * (350/10) * (45/10)),
+     'My_z(kN-mm)': 7047.971 * 1e+3 * YIELDING_STRESS,
+     'Z_z(cm3)': 7047.971 * BEAM_SHAPE_FACTOR,
+     'Mp_y(kN-mm)': 1839.579 * 1e+3 * BEAM_SHAPE_FACTOR * YIELDING_STRESS,
+     'Mp_z(kN-mm)': 7047.971 * 1e+3 * BEAM_SHAPE_FACTOR * YIELDING_STRESS,
+     'color': [90, 24, 90]
+}
+
+beam_section_dict['600x350x25x45'] = {
+     'H(mm)': 600,
+     'B(mm)': 350,
+     't_f(mm)': 45,
+     't_w(mm)': 25,
+     'A(cm2)': 442.50,
+     'J(cm4)': 2310.340,
+     'I_y(cm4)': 32222.656,
+     'I_z(cm4)': 270736.875,
+     'S_y(cm3)': 1841.295,
+     'S_z(cm3)': 9024.563,
+     'Av_y(cm2)': (600/10) * (25/10),
+     'Av_z(cm2)': 5/6 * (2 * (350/10) * (45/10)),
+     'My_z(kN-mm)': 9024.563 * 1e+3 * YIELDING_STRESS,
+     'Z_z(cm3)': 9024.563 * BEAM_SHAPE_FACTOR,
+     'Mp_y(kN-mm)': 1841.295 * 1e+3 * BEAM_SHAPE_FACTOR * YIELDING_STRESS,
+     'Mp_z(kN-mm)': 9024.563 * 1e+3 * BEAM_SHAPE_FACTOR * YIELDING_STRESS,
+     'color': [90, 24, 90]
+}
+
+beam_section_dict['600x350x25x50'] = {
+     'H(mm)': 600,
+     'B(mm)': 350,
+     't_f(mm)': 50,
+     't_w(mm)': 25,
+     'A(cm2)': 475.00,
+     'J(cm4)': 3021.090,
+     'I_y(cm4)': 35794.271,
+     'I_z(cm4)': 291458.333,
+     'S_y(cm3)': 2045.387,
+     'S_z(cm3)': 9715.278,
+     'Av_y(cm2)': (600/10) * (25/10),
+     'Av_z(cm2)': 5/6 * (2 * (350/10) * (50/10)),
+     'My_z(kN-mm)': 9715.278 * 1e+3 * YIELDING_STRESS,
+     'Z_z(cm3)': 9715.278 * BEAM_SHAPE_FACTOR,
+     'Mp_y(kN-mm)': 2045.387 * 1e+3 * BEAM_SHAPE_FACTOR * YIELDING_STRESS,
+     'Mp_z(kN-mm)': 9715.278 * 1e+3 * BEAM_SHAPE_FACTOR * YIELDING_STRESS,
+     'color': [90, 24, 90]
+}
+
+beam_section_dict['600x400x25x50'] = {
+     'H(mm)': 600,
+     'B(mm)': 400,
+     't_f(mm)': 50,
+     't_w(mm)': 25,
+     'A(cm2)': 525.00,
+     'J(cm4)': 3437.370,
+     'I_y(cm4)': 53398.438,
+     'I_z(cm4)': 329375.000,
+     'S_y(cm3)': 2669.922,
+     'S_z(cm3)': 10979.167,
+     'Av_y(cm2)': (600/10) * (25/10),
+     'Av_z(cm2)': 5/6 * (2 * (400/10) * (50/10)),
+     'My_z(kN-mm)': 10979.167 * 1e+3 * YIELDING_STRESS,
+     'Z_z(cm3)': 10979.167 * BEAM_SHAPE_FACTOR,
+     'Mp_y(kN-mm)': 2669.922 * 1e+3 * BEAM_SHAPE_FACTOR * YIELDING_STRESS,
+     'Mp_z(kN-mm)': 10979.167 * 1e+3 * BEAM_SHAPE_FACTOR * YIELDING_STRESS,
+     'color': [90, 24, 90]
+}
 
 
 
@@ -791,5 +1165,119 @@ column_section_dict['400x400x50'] = {
      'My_z(kN-mm)': 7291.666 * 1e+3 * YIELDING_STRESS,
      'Z_z(cm3)': 7291.666 * COLUMN_SHAPE_FACTOR,
      'Mp_z(kN-mm)': 7291.666 * 1e+3 * COLUMN_SHAPE_FACTOR * YIELDING_STRESS,
+     'color': [54, 123, 32]
+}
+
+column_section_dict['500x500x40'] = {
+     'H(mm)': 500,
+     'B(mm)': 500,
+     't_f(mm)': 40,
+     't_w(mm)': 40,
+     'A(cm2)': 736.00,
+     'J(cm4)': 407726.000,
+     'I_y(cm4)': 261525.333,
+     'I_z(cm4)': 261525.333,
+     'S_y(cm3)': 10461.013,
+     'S_z(cm3)': 10461.013,
+     'Av_y(cm2)': 2 * (500/10) * (40/10),
+     'Av_z(cm2)': 2 * (500/10) * (40/10),
+     'My_z(kN-mm)': 10461.013 * 1e+3 * YIELDING_STRESS,
+     'Z_z(cm3)': 10461.013 * COLUMN_SHAPE_FACTOR,
+     'Mp_z(kN-mm)': 10461.013 * 1e+3 * COLUMN_SHAPE_FACTOR * YIELDING_STRESS,
+     'color': [54, 123, 32]
+}
+
+column_section_dict['500x500x45'] = {
+     'H(mm)': 500,
+     'B(mm)': 500,
+     't_f(mm)': 45,
+     't_w(mm)': 45,
+     'A(cm2)': 819.00,
+     'J(cm4)': 446151.000,
+     'I_y(cm4)': 285353.250,
+     'I_z(cm4)': 285353.250,
+     'S_y(cm3)': 11414.130,
+     'S_z(cm3)': 11414.130,
+     'Av_y(cm2)': 2 * (500/10) * (45/10),
+     'Av_z(cm2)': 2 * (500/10) * (45/10),
+     'My_z(kN-mm)': 11414.130 * 1e+3 * YIELDING_STRESS,
+     'Z_z(cm3)': 11414.130 * COLUMN_SHAPE_FACTOR,
+     'Mp_z(kN-mm)': 11414.130 * 1e+3 * COLUMN_SHAPE_FACTOR * YIELDING_STRESS,
+     'color': [54, 123, 32]
+}
+
+column_section_dict['500x500x50'] = {
+     'H(mm)': 500,
+     'B(mm)': 500,
+     't_f(mm)': 50,
+     't_w(mm)': 50,
+     'A(cm2)': 900.00,
+     'J(cm4)': 482806.000,
+     'I_y(cm4)': 307500.000,
+     'I_z(cm4)': 307500.000,
+     'S_y(cm3)': 12300.000,
+     'S_z(cm3)': 12300.000,
+     'Av_y(cm2)': 2 * (500/10) * (50/10),
+     'Av_z(cm2)': 2 * (500/10) * (50/10),
+     'My_z(kN-mm)': 12300.000 * 1e+3 * YIELDING_STRESS,
+     'Z_z(cm3)': 12300.000 * COLUMN_SHAPE_FACTOR,
+     'Mp_z(kN-mm)': 12300.000 * 1e+3 * COLUMN_SHAPE_FACTOR * YIELDING_STRESS,
+     'color': [54, 123, 32]
+}
+
+column_section_dict['600x600x40'] = {
+     'H(mm)': 600,
+     'B(mm)': 600,
+     't_f(mm)': 40,
+     't_w(mm)': 40,
+     'A(cm2)': 896.00,
+     'J(cm4)': 729132.000,
+     'I_y(cm4)': 470698.667,
+     'I_z(cm4)': 470698.667,
+     'S_y(cm3)': 15689.956,
+     'S_z(cm3)': 15689.956,
+     'Av_y(cm2)': 2 * (600/10) * (40/10),
+     'Av_z(cm2)': 2 * (600/10) * (40/10),
+     'My_z(kN-mm)': 15689.956 * 1e+3 * YIELDING_STRESS,
+     'Z_z(cm3)': 15689.956 * COLUMN_SHAPE_FACTOR,
+     'Mp_z(kN-mm)': 15689.956 * 1e+3 * COLUMN_SHAPE_FACTOR * YIELDING_STRESS,
+     'color': [54, 123, 32]
+}
+
+column_section_dict['600x600x45'] = {
+     'H(mm)': 600,
+     'B(mm)': 600,
+     't_f(mm)': 45,
+     't_w(mm)': 45,
+     'A(cm2)': 999.00,
+     'J(cm4)': 801938.000,
+     'I_y(cm4)': 516233.250,
+     'I_z(cm4)': 516233.250,
+     'S_y(cm3)': 17207.775,
+     'S_z(cm3)': 17207.775,
+     'Av_y(cm2)': 2 * (600/10) * (45/10),
+     'Av_z(cm2)': 2 * (600/10) * (45/10),
+     'My_z(kN-mm)': 17207.775 * 1e+3 * YIELDING_STRESS,
+     'Z_z(cm3)': 17207.775 * COLUMN_SHAPE_FACTOR,
+     'Mp_z(kN-mm)': 17207.775 * 1e+3 * COLUMN_SHAPE_FACTOR * YIELDING_STRESS,
+     'color': [54, 123, 32]
+}
+
+column_section_dict['600x600x50'] = {
+     'H(mm)': 600,
+     'B(mm)': 600,
+     't_f(mm)': 50,
+     't_w(mm)': 50,
+     'A(cm2)': 1100.00,
+     'J(cm4)': 871829.000,
+     'I_y(cm4)': 559166.667,
+     'I_z(cm4)': 559166.667,
+     'S_y(cm3)': 18638.889,
+     'S_z(cm3)': 18638.889,
+     'Av_y(cm2)': 2 * (600/10) * (50/10),
+     'Av_z(cm2)': 2 * (600/10) * (50/10),
+     'My_z(kN-mm)': 18638.889 * 1e+3 * YIELDING_STRESS,
+     'Z_z(cm3)': 18638.889 * COLUMN_SHAPE_FACTOR,
+     'Mp_z(kN-mm)': 18638.889 * 1e+3 * COLUMN_SHAPE_FACTOR * YIELDING_STRESS,
      'color': [54, 123, 32]
 }
