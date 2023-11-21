@@ -12,9 +12,9 @@ import generate_structural_graph
 
 
 thread_quota    = 7
-working_dir     = "D:\\Nonlinear_Dynamic_Analysis_WorldGM_USASection_BSE-1\\"
+working_dir     = "D:\\Nonlinear_Dynamic_Analysis_WorldGM_TaiwanSection_BSE-2_thick\\"
 pisa            = "E:\\TimeHistoryAnalysis\\Data\\PISA3D_Batch_500nodes.exe"
-structure_num   = 1000
+structure_num   = 5
 start_index     = 1
 
 
@@ -22,16 +22,16 @@ start_index     = 1
 ground_motion_type = 'World_processed'
 
 # ground_motion_level: {BSE-1, BSE-2, mixed}
-ground_motion_level = 'BSE-1'
+ground_motion_level = 'BSE-2'
 
 # section_country: {USA, Taiwan}
-section_country = 'USA'
+section_country = 'Taiwan'
 
 # maximum_duration: {70sec, 100sec}
 maximum_duration = 70
 
 # prioritized: {None, thick, thin}
-prioritized = None
+prioritized = "thick"
 
 
 

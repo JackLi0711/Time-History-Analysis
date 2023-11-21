@@ -1,4 +1,5 @@
 *雜項
+*DataGeneration/__pycache__
 *DataGeneration/PISA3D_Batch_500nodes.exe
 
 *GroundMotionPreprocessing/AriasIntensityCropping/
@@ -12,3 +13,4 @@
 *Visualization/spectrum/
 
 *test_AbsAcc.ipynb
+*test_sections.ipynb

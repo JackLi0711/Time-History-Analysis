@@ -15,13 +15,13 @@ def generate(args):
     
     # set section type
     if section_country == "USA":
-        beam_sections = sections_usa.beam_sections
-        column_sections = sections_usa.column_sections
+        #beam_sections = sections_usa.beam_sections
+        #column_sections = sections_usa.column_sections
         beam_section_dict = sections_usa.beam_section_dict
         column_section_dict = sections_usa.column_section_dict
     elif section_country == "Taiwan":
-        beam_sections = sections_tw.beam_sections
-        column_sections = sections_tw.column_sections
+        #beam_sections = sections_tw.beam_sections
+        #column_sections = sections_tw.column_sections
         beam_section_dict = sections_tw.beam_section_dict
         column_section_dict = sections_tw.column_section_dict
     else:

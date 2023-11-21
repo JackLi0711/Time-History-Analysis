@@ -144,7 +144,7 @@ def _assign_member_sections(thickest_member_section_list,
     # now we have all qualified designs, random pick one as the random struture's section
     qualified_number = len(qualified_designs)
     if prioritized == 'thick':
-        selected_index = random.randint(0, int(qualified_number / 10) - 1)
+        selected_index = random.randint(0, int(qualified_number / 10) * 5 - 1)
     else:
         selected_index = random.randint(0, qualified_number - 1)
     selected_design = qualified_designs[selected_index]
