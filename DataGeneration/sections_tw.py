@@ -433,7 +433,7 @@ column_sections.append({
      'My_z(kN-mm)': 3288.690 * 1e+3 * YIELDING_STRESS,
      'Z_z(cm3)': 3288.690 * COLUMN_SHAPE_FACTOR,
      'Mp_z(kN-mm)': 3288.690 * 1e+3 * COLUMN_SHAPE_FACTOR * YIELDING_STRESS,
-     'color': [219, 227, 73]
+     'color': [210, 227, 73]
 })
 
 column_sections.append({
