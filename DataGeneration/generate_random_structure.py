@@ -81,7 +81,7 @@ def _assign_member_sections(thickest_member_section_list,
         # avoid selecting the member that is already with minimium section
         # the selected update member should mostly be beam rather than column, since column have much fewer section categories.
         # let column prob = 0.15, beam prob = 0.85
-        if random.random() < 0.15:
+        if random.random() < 0.4:
             update_member_index = random.choice(column_index_list)
         else:
             update_member_index = random.choice(beam_index_list)
@@ -144,7 +144,7 @@ def _assign_member_sections(thickest_member_section_list,
     # now we have all qualified designs, random pick one as the random struture's section
     qualified_number = len(qualified_designs)
     if prioritized == 'thick':
-        selected_index = random.randint(0, int(qualified_number / 10) * 5 - 1)
+        selected_index = random.randint(0, int(qualified_number / 10) - 1)
     else:
         selected_index = random.randint(0, qualified_number - 1)
     selected_design = qualified_designs[selected_index]
@@ -389,16 +389,17 @@ def generate_random_structure(target_dir, structure_num, start_index=1, ground_m
         modal_file_path = os.path.join(folder_name, 'modal.ipt')
         structure_file_path = os.path.join(folder_name, 'structure.ipt')
         
+        parent_dir = "D:/TimeHistoryAnalysis_regualr"
         if ground_motion_level == 'BSE-1':
-            ground_motion_root = f"E:/TimeHistoryAnalysis/Data/GroundMotions_{ground_motion_type}_BSE-1"
+            ground_motion_root = f"{parent_dir}/Data/GroundMotions_{ground_motion_type}_BSE-1"
         elif ground_motion_level == 'BSE-2':
-            ground_motion_root = f"E:/TimeHistoryAnalysis/Data/GroundMotions_{ground_motion_type}_BSE-2"
+            ground_motion_root = f"{parent_dir}/Data/GroundMotions_{ground_motion_type}_BSE-2"
         elif ground_motion_level == 'mixed':
             # Determine the random earthquake
             if random.random() < 0.5:
-                ground_motion_root = f"E:/TimeHistoryAnalysis/Data/GroundMotions_{ground_motion_type}_BSE-1"
+                ground_motion_root = f"{parent_dir}/Data/GroundMotions_{ground_motion_type}_BSE-1"
             else:
-                ground_motion_root = f"E:/TimeHistoryAnalysis/Data/GroundMotions_{ground_motion_type}_BSE-2"
+                ground_motion_root = f"{parent_dir}/Data/GroundMotions_{ground_motion_type}_BSE-2"
 
         ground_motion_folder = random.choice(os.listdir(ground_motion_root))
         ground_motion_name = ground_motion_folder

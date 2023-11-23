@@ -12,8 +12,9 @@ import generate_structural_graph
 
 
 thread_quota    = 7
-working_dir     = "D:\\Nonlinear_Dynamic_Analysis_WorldGM_TaiwanSection_BSE-2_thick\\"
-pisa            = "E:\\TimeHistoryAnalysis\\Data\\PISA3D_Batch_500nodes.exe"
+parent_dir      = "D:\\TimeHistoryAnalysis_regualr"
+working_dir     = f"{parent_dir}\\Data\\Nonlinear_Dynamic_Analysis_WorldGM_15-TaiwanSection_BSE-2\\"
+pisa            = f"{parent_dir}\\Time-History-Analysis\\DataGeneration\PISA3D_Batch_500nodes.exe"
 structure_num   = 5
 start_index     = 1
 
@@ -31,7 +32,7 @@ section_country = 'Taiwan'
 maximum_duration = 70
 
 # prioritized: {None, thick, thin}
-prioritized = "thick"
+prioritized = None
 
 
 
