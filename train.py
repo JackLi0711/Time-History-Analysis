@@ -34,16 +34,16 @@ def parse_args() -> Namespace:
     parser = ArgumentParser()
 
     # comment
-    parser.add_argument("--comment", type=str, default='')
+    parser.add_argument("--comment", type=str, default='15 section types, AbsAcc')
 
     # checkpoint
     parser.add_argument("--ckpt_dir", type=Path, default="../Results/")
 
     # dataset
-    parser.add_argument("--dataset_name", type=str, default='Nonlinear_Dynamic_Analysis_WorldGM_TaiwanSection_BSE-2')
-    parser.add_argument("--other_datasets", type=list, default=['Nonlinear_Dynamic_Analysis_WorldGM_TaiwanSection_BSE-1'])
+    parser.add_argument("--dataset_name", type=str, default='Nonlinear_Dynamic_Analysis_WorldGM_15-TaiwanSection_MCE_1000')
+    parser.add_argument("--other_datasets", type=list, default=['Nonlinear_Dynamic_Analysis_WorldGM_15-TaiwanSection_MCE_2000'])
     parser.add_argument("--whatAsNode", type=str, default='NodeAsNode')
-    parser.add_argument("--data_num", type=int, default=2000)
+    parser.add_argument("--data_num", type=int, default=3000)
     parser.add_argument("--random_sample", type=bool, default=True)
     parser.add_argument("--timesteps", type=int, default=1400)
     parser.add_argument("--train_split_ratio", type=list, default=[0.7, 0.2, 0.1])
@@ -69,7 +69,7 @@ def parse_args() -> Namespace:
     parser.add_argument("--sch_factor", type=float, default=0.5)
     parser.add_argument("--patience", type=int, default=10)
     parser.add_argument("--target", type=str, default='acc_vel_disp_Mz_Sy')
-    parser.add_argument("--epoch_num", type=int, default=300)
+    parser.add_argument("--epoch_num", type=int, default=5)
     parser.add_argument("--batch_size", type=int, default=17)
 
     # others
@@ -235,7 +235,7 @@ def main(args):
 
     # train
     start_time = time.time()
-    for epoch in range(epochs):
+    for epoch in tqdm(range(epochs)):
         model.train()
         R2_acc_train = 0
         peak_acc_train = 0

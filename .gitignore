@@ -8,6 +8,8 @@
 *Interpretability/feature_importance_results/
 *Interpretability/tsne_results/
 
+*Models/__pycache__
+
 *Visualization/ground_motions/
 *Visualization/scaled_spectrum/
 *Visualization/spectrum/

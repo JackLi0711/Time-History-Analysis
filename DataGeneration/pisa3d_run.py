@@ -15,8 +15,8 @@ thread_quota    = 7
 parent_dir      = "D:\\TimeHistoryAnalysis_regualr"
 working_dir     = f"{parent_dir}\\Data\\Nonlinear_Dynamic_Analysis_WorldGM_15-TaiwanSection_BSE-2\\"
 pisa            = f"{parent_dir}\\Time-History-Analysis\\DataGeneration\PISA3D_Batch_500nodes.exe"
-structure_num   = 5
-start_index     = 1
+structure_num   = 95
+start_index     = 6
 
 
 # ground_motion_type: {ChiChi, World}
