@@ -389,7 +389,7 @@ def generate_random_structure(target_dir, structure_num, start_index=1, ground_m
         modal_file_path = os.path.join(folder_name, 'modal.ipt')
         structure_file_path = os.path.join(folder_name, 'structure.ipt')
         
-        parent_dir = "D:/TimeHistoryAnalysis_regualr"
+        parent_dir = "D:/TimeHistoryAnalysis_regular"
         if ground_motion_level == 'BSE-1':
             ground_motion_root = f"{parent_dir}/Data/GroundMotions_{ground_motion_type}_BSE-1"
         elif ground_motion_level == 'BSE-2':
