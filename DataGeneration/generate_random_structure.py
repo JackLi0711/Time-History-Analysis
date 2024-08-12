@@ -3,6 +3,7 @@ import torch
 import random
 import shutil
 import numpy as np
+from pathlib import Path
 from copy import deepcopy
 
 from structure import *
@@ -33,8 +34,6 @@ def _strongColumn_weakBeam_criterion(node_need_beta, node_neighbor_Mp_matrix):
         beta_x = torch.tanh(1.0 / beta_x)
         beta_z = torch.tanh(1.0 / beta_z)
         return beta_x, beta_z, beta_pass
-
-
 
 
 def _assign_member_sections(thickest_member_section_list,
@@ -151,8 +150,6 @@ def _assign_member_sections(thickest_member_section_list,
     print(f"\nselected index: {selected_index} / {qualified_number}")
 
     return selected_design
-
-
 
 
 def _generate_ipt(modal_file_path,
@@ -366,8 +363,9 @@ def _generate_ipt(modal_file_path,
 
 
 
-def generate_random_structure(target_dir, structure_num, start_index=1, ground_motion_type='World',
-                              ground_motion_level='mixed', maximum_duration=100, section_country="USA", prioritized=None):
+def generate_random_structure(target_dir, structure_num, start_index=1, 
+                              ground_motion_type='World', ground_motion_level='mixed', 
+                              maximum_duration=100, section_country="USA", prioritized=None):
     print("Start generating structure......")
     
     if section_country == "USA":
@@ -617,6 +615,231 @@ def generate_random_structure(target_dir, structure_num, start_index=1, ground_m
         shutil.copyfile(modal_file_path, structure_file_path)
         
 
-            
+def generate_specific_structure(target_dir, geometries=['x1_y3_z1_7000_7000'], gm_names=[], start_index=1,
+                                ground_motion_type='World', ground_motion_level='BSE-1', 
+                                maximum_duration=70, section_country="Taiwan", prioritized=None):  
+    print("Start generating structure......") 
+    assert len(geometries) == len(gm_names), "The number of geometries and gm_names should be the same!"
+
+    if section_country == "USA":
+        beam_sections = sections_usa.beam_sections
+        column_sections = sections_usa.column_sections
+    elif section_country == "Taiwan":
+        beam_sections = sections_tw.beam_sections
+        column_sections = sections_tw.column_sections
+    else:
+        raise ValueError("wrong sections country!")
     
- 
+    structure_num = len(geometries)
+    for index, geometry in enumerate(geometries):
+        print(f"Generating {index+1:04d}/{structure_num:04d} strucutre: {geometry}......")
+
+        folder_name = Path(target_dir) / f"structure_{start_index+index}_{ground_motion_type}"
+        folder_name.mkdir(parents=True, exist_ok=True)
+        modal_file_path = folder_name / "modal.ipt"
+        structure_file_path = folder_name / "structure.ipt"
+        
+        data_dir = Path("D:/TimeHistoryAnalysis_regular/Data")
+        ground_motion_root = data_dir / f"GroundMotions_{ground_motion_type}_{ground_motion_level}"
+
+        ground_motion_folder = gm_names[index]
+        ground_motion_name = ground_motion_folder
+        ground_motion_file_1 = ground_motion_root / ground_motion_folder / f"{ground_motion_name}_FN.txt"
+        ground_motion_file_2 = ground_motion_root / ground_motion_folder / f"{ground_motion_name}_FP.txt"
+
+        shutil.copyfile(ground_motion_file_1, (folder_name / "ground_motion_1.txt"))
+        shutil.copyfile(ground_motion_file_2, (folder_name / "ground_motion_2.txt"))
+
+
+        # span_num: [1,7]
+        # story_num: [3,8]
+        # spna_length: [7000, 9000] (unit: mm)
+        geometry = geometry.split('_')  # x1_y3_z1_7000_7000 --> ['x1', 'y3', 'z1', '7000', '7000']
+        x_grid_num, y_grid_num, z_grid_num = int(geometry[0][1:]), int(geometry[1][1:]), int(geometry[2][1:])
+        x_grid_space, y_grid_space, z_grid_space = int(geometry[3]), 3200, int(geometry[4])      
+        
+        x_grid = [0 + num * x_grid_space for num in range(x_grid_num+1)]
+        y_grid = [0, 4200]
+        y_grid += [4200 + num * y_grid_space for num in range(1, y_grid_num)]
+        z_grid = [0 + num * z_grid_space for num in range(z_grid_num+1)]
+        
+        environment_parameters = [x_grid, y_grid, z_grid, x_grid_space, y_grid_space, z_grid_space]
+
+
+        # generate grid coordinate for node and set DOF
+        node_number = len(x_grid) * len(y_grid) * len(z_grid)
+        coord_to_nodeIndex_dict = {}               # key: coord_str(ex: 6000_3200_6000), value: node_index
+        node_need_beta = torch.ones(node_number)   # record whether a node need to calculate if beta pass. Upper ends of the top story column and bottem end for first floor column don't need.
+        node_index = 0
+        for i, y in enumerate(y_grid):
+            for j, x in enumerate(x_grid):
+                for k, z in enumerate(z_grid):
+                    coord_to_nodeIndex_dict['_'.join([str(x), str(y), str(z)])] = node_index
+                    if y == 0 or y == y_grid[-1]: node_need_beta[node_index] = 0 
+                    node_index += 1
+
+
+        # generate member_feature
+        member_number = y_grid_num * (3 * x_grid_num * z_grid_num + 2 * x_grid_num + 2 * z_grid_num + 1)
+        member_index = 0
+        member_to_nodeIndex_dict = {}   # key: member_index, value: [node1_index, node2_index, face1_number, face2_number, My_face1_index, My_face2_index], whrere face_index is the index in the node feature
+        member_section_list = []        # initial: [8, 8, 8, 4, 4, 4, ....], where 8 is the thickest among beam sections and also 4 amoung column sections.
+        member_category_list = []       # record whether the member is x_beam, z_beam or y_column
+        member_XZ_dict = {}             # key: member_index, value: xz
+        member_same_location_dict = {}  # key: x_z, value: [member_index...]
+        node_neighbor_Mp_matrix = torch.zeros(node_number, 6)   # 6 is for xn(0), xp(1), yn(2), yp(3), zn(4), zp(5)
+        member_group_category = []      # [1F_outer_column, 1F_inner_column, ...., 5F_inner_beam, 5F_outer_beam...]   
+        member_group_dict = {}          # key: member_index, value: [same_group_member_index_1, same_group_member_index_2, ...]   
+        
+        node_neighbor_member_dict = {}  # key: node_index, value: [member_index1, member_index2, ....]
+        for i in range(node_number):
+            node_neighbor_member_dict[i] = []
+        
+        for i, y in enumerate(y_grid):
+            # for columns:
+            if y != y_grid[-1]:
+                y_upper = y_grid[i+1]
+                for x in x_grid:
+                    for z in z_grid:
+                        coord1 = "_".join([str(x), str(y), str(z)])
+                        coord2 = "_".join([str(x), str(y_upper), str(z)])
+                        node1_index = coord_to_nodeIndex_dict[coord1]
+                        node2_index = coord_to_nodeIndex_dict[coord2]
+                        member_to_nodeIndex_dict[member_index] = [node1_index, node2_index, 3, 2, FACE_HASH_TABLE['y_p'], FACE_HASH_TABLE['y_n']]
+                        
+                        # assign member with same location (vertically)
+                        column_XZ = "_".join([str(x), str(z)])
+                        member_XZ_dict[member_index] = column_XZ
+                        if column_XZ not in member_same_location_dict.keys():
+                            member_same_location_dict[column_XZ] = []
+                        member_same_location_dict[column_XZ].append(member_index)
+
+                        # assign_group_category
+                        if x == x_grid[0] or x == x_grid[-1] or z == z_grid[0] or z == z_grid[-1]:
+                            member_group_category.append(f"{y+1}F_outer_column")
+                        else:
+                            member_group_category.append(f"{y+1}F_inner_column")
+            
+                        init_section = len(column_sections) - 1
+                        member_section_list.append(init_section)
+                        member_category_list.append('y')
+                        member_index += 1
+            
+
+            # for x beams and z beams:
+            if y != 0:
+                for z in z_grid:
+                    for x in x_grid[:-1]:
+                        x_next = x + x_grid_space
+                        coord1 = "_".join([str(x), str(y), str(z)])
+                        coord2 = "_".join([str(x_next), str(y), str(z)])
+                        node1_index = coord_to_nodeIndex_dict[coord1]
+                        node2_index = coord_to_nodeIndex_dict[coord2]
+                        member_to_nodeIndex_dict[member_index] = [node1_index, node2_index, 1, 0, FACE_HASH_TABLE['x_p'], FACE_HASH_TABLE['x_n']]
+                        
+                        # assign member with same location (vertically)
+                        beam_XZ = "_".join([str((x + x_next) / 2), str(z)])
+                        member_XZ_dict[member_index] = beam_XZ
+                        if beam_XZ not in member_same_location_dict.keys():
+                            member_same_location_dict[beam_XZ] = []
+                        member_same_location_dict[beam_XZ].append(member_index)
+
+                        # assign_group_category
+                        if z == z_grid[0] or z == z_grid[-1]:
+                            member_group_category.append(f"{y}F_outer_beam")
+                        else:
+                            member_group_category.append(f"{y}F_inner_beam")
+                        
+                        init_section = len(beam_sections) - 1
+                        member_section_list.append(init_section)
+                        member_category_list.append('x')
+                        member_index += 1
+                
+                for x in x_grid:
+                    for z in z_grid[:-1]:
+                        z_next = z + z_grid_space
+                        coord1 = "_".join([str(x), str(y), str(z)])
+                        coord2 = "_".join([str(x), str(y), str(z_next)])
+                        node1_index = coord_to_nodeIndex_dict[coord1]
+                        node2_index = coord_to_nodeIndex_dict[coord2]
+                        member_to_nodeIndex_dict[member_index] = [node1_index, node2_index, 5, 4, FACE_HASH_TABLE['z_p'], FACE_HASH_TABLE['z_n']]
+                        
+                        # assign member with same location (vertically)
+                        beam_XZ = "_".join([str(x), str((z + z_next) / 2)])
+                        member_XZ_dict[member_index] = beam_XZ
+                        if beam_XZ not in member_same_location_dict.keys():
+                            member_same_location_dict[beam_XZ] = []
+                        member_same_location_dict[beam_XZ].append(member_index)
+
+                        # assign_group_category
+                        if x == x_grid[0] or x == x_grid[-1]:
+                            member_group_category.append(f"{y}F_outer_beam")
+                        else:
+                            member_group_category.append(f"{y}F_inner_beam")
+                        
+                        init_section = len(beam_sections) - 1
+                        member_section_list.append(init_section)
+                        member_category_list.append('z')
+                        member_index += 1
+
+
+        # assign beam and column index
+        column_index_list = [index for index in range(member_number) if member_category_list[index] == 'y']
+        beam_index_list = [index for index in range(member_number) if member_category_list[index] != 'y']
+                    
+        # assign same group members
+        for member_index in range(member_number):
+            member_group_dict[member_index] = []
+            group = member_group_category[member_index]
+            for another_member_index in range(member_number):
+                if member_index != another_member_index and group == member_group_category[another_member_index]:
+                    member_group_dict[member_index].append(another_member_index)
+
+        # update member feature into node feature and the node neighbor Mp list, and embedding node
+        for member_index in range(member_number):
+            section_index = member_section_list[member_index]
+            category = member_category_list[member_index]
+            if category == 'y':
+                member_Mp = column_sections[section_index]['Mp_z(kN-mm)']
+            else:
+                member_Mp = beam_sections[section_index]['Mp_z(kN-mm)']
+            
+            node1_index, node2_index, face_number1, face_number2, My_face1_index, My_face2_index = member_to_nodeIndex_dict[member_index]
+            node_neighbor_Mp_matrix[node1_index, face_number1] = member_Mp      
+            node_neighbor_Mp_matrix[node2_index, face_number2] = member_Mp 
+            node_neighbor_member_dict[node1_index].append(member_index)   
+            node_neighbor_member_dict[node2_index].append(member_index)
+
+
+        # Currently the beam and column sections are initiaized with the thickest sections.
+        # Now try to reduce the section size and recrod all the step until the final state that beta < 1.
+        # Then randomly select a section state to represent this random structure.
+        member_section_list = _assign_member_sections(member_section_list,
+                                                    member_category_list,
+                                                    column_index_list,
+                                                    beam_index_list,
+                                                    member_XZ_dict,
+                                                    member_same_location_dict,
+                                                    member_to_nodeIndex_dict,
+                                                    node_neighbor_Mp_matrix,
+                                                    node_need_beta,
+                                                    member_group_dict,
+                                                    section_country=section_country,
+                                                    prioritized=prioritized)
+
+        # Now we have the designed member sections.
+        # Strat generate the modal.ipt file
+        beta_x, beta_z, _ = _strongColumn_weakBeam_criterion(node_need_beta, node_neighbor_Mp_matrix)
+        _generate_ipt(modal_file_path,
+                    ground_motion_file_1,
+                    ground_motion_file_2,
+                    environment_parameters,
+                    node_neighbor_member_dict,
+                    member_section_list,
+                    member_category_list,
+                    member_to_nodeIndex_dict,
+                    beta_x, beta_z, maximum_duration,
+                    section_country)
+        
+        # generate a copy of modal.ipt to structure.ipt
+        shutil.copyfile(modal_file_path, structure_file_path)

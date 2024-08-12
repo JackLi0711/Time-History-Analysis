@@ -19,15 +19,13 @@ def peak_R2_score(node_out, node_y):
     return R2_score(out[mask], y[mask])
 
 
-
- 
-
 def normalized_MSE(node_out, node_y):
     N = torch.numel(node_y)
     max_val = torch.max(torch.abs(node_y))
     node_out, node_y = node_out/max_val, node_y/max_val
     error = (1/N) * torch.sum((node_out - node_y)**2)
     return error
+
 
 
 
@@ -104,15 +102,6 @@ class PlasticHingeClassifier(nn.Module):
 
 
 
-
-
-
-
-
-
-
-
-
 if __name__ == '__main__':
     # print("Hello")
     # graph = torch.load("E:\TimeHistoryAnalysis\Data\\Nonlinear_Dynamic_Analysis_test\structure_3\structure_graph_NodeAsNode.pt")
@@ -126,14 +115,5 @@ if __name__ == '__main__':
     pred = torch.tensor([[3, 5, 5, 6, 8],
                          [10, 4, 2, 1, 5],
                          [22, 4, 7, 2, 1]])
-    print(peak_rel_acc(pred, y))
-
-
-
-
-
-
-
-
-
+    #print(peak_rel_acc(pred, y))
 

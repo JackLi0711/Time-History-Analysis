@@ -41,7 +41,7 @@ def generate(args):
     elem_file_size = elem_file_stat.st_size / 1024 / 1024
     if elem_file_size < 10:
         print(f"Structure index: {structure_index} has no elem_file, skip it.")
-        return
+        #return
 
 
     input_file_path = join(folder_name, 'structure.ipt')

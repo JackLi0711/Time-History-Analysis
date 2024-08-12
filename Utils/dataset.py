@@ -61,11 +61,11 @@ class GroundMotionDataset(Dataset):
             graph.ground_motion_2 = ground_motion_2[:timesteps, :]
             
             # AbsAcc = RelAcc + GroundMotionAcc (PISA outputs response every 10 steps: 0, 10, 20,...)
-            new_y = torch.zeros(graph.y.shape)
-            new_y[:, :, 0] = graph.y[:, :, 0] + graph.ground_motion_1[:, 0]  # torch.mean(graph.ground_motion_1, dim=1)
-            new_y[:, :, 1] = graph.y[:, :, 1] + graph.ground_motion_2[:, 0]  # torch.mean(graph.ground_motion_2, dim=1)
-            new_y[:, :, 2:] = graph.y[:, :, 2:]
-            graph.y = new_y
+            # new_y = torch.zeros(graph.y.shape)
+            # new_y[:, :, 0] = graph.y[:, :, 0] + graph.ground_motion_1[:, 0]  # torch.mean(graph.ground_motion_1, dim=1)
+            # new_y[:, :, 1] = graph.y[:, :, 1] + graph.ground_motion_2[:, 0]  # torch.mean(graph.ground_motion_2, dim=1)
+            # new_y[:, :, 2:] = graph.y[:, :, 2:]
+            # graph.y = new_y
             graphs.append(graph)
 
         return graphs

@@ -2,7 +2,7 @@ import torch
 import torch.nn as nn
 import torch_geometric as tg
 from torch_geometric.nn import global_mean_pool
-from .layers import *
+from .layers import MLP
 
 
 class LSTM(nn.Module):

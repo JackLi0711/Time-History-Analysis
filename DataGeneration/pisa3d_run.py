@@ -12,18 +12,26 @@ import generate_structural_graph
 
 
 thread_quota    = 7
-parent_dir      = "D:\\TimeHistoryAnalysis_regular"
-working_dir     = f"{parent_dir}\\Data\\Nonlinear_Dynamic_Analysis_WorldGM_15-TaiwanSection_BSE-2\\"
-pisa            = f"{parent_dir}\\Time-History-Analysis\\DataGeneration\PISA3D_Batch_500nodes.exe"
-structure_num   = 5
-start_index     = 1
+parent_dir      = "D:/TimeHistoryAnalysis_regular"
+working_dir     = f"{parent_dir}/Data/Nonlinear_Dynamic_Analysis_CWA_TaiwanSection_BSE-1_GroundMotionExtrapolation_test/"
+pisa            = f"{parent_dir}/Time-History-Analysis/DataGeneration/PISA3D_Batch_500nodes.exe"
+
+inference = False
+if inference:
+    geometries = ['x4_y6_z4_7000_7000', 'x4_y6_z4_7000_7000', 'x4_y6_z4_7000_7000', 'x4_y6_z4_7000_7000', 'x4_y6_z4_7000_7000', 'x4_y6_z4_7000_7000', 'x4_y6_z4_7000_7000', 'x4_y6_z4_7000_7000', 'x4_y6_z4_7000_7000', 'x4_y6_z4_7000_7000']
+    gm_names = ['Rank006', 'Rank007', 'Rank020', 'Rank026', 'Rank031', 'Rank056', 'Rank061', 'Rank064', 'Rank074', 'Rank083']
+    structure_num = len(geometries)
+    start_index = 21
+else:
+    structure_num = 5
+    start_index = 1
 
 
-# ground_motion_type: {ChiChi, World}
-ground_motion_type = 'World_processed'
+# ground_motion_type: {ChiChi, World, World_processed, CWA}
+ground_motion_type = 'CWA'
 
 # ground_motion_level: {BSE-1, BSE-2, mixed}
-ground_motion_level = 'BSE-2'
+ground_motion_level = 'BSE-1'
 
 # section_country: {USA, Taiwan}
 section_country = 'Taiwan'
@@ -33,7 +41,6 @@ maximum_duration = 70
 
 # prioritized: {None, thick, thin}
 prioritized = None
-
 
 
 def check_path(path):
@@ -136,23 +143,26 @@ if __name__ == '__main__':
     check_path(working_dir)
 
     # 2-1. Generate modal analysis and structure input file
-    generate_random_structure.generate_random_structure(target_dir=working_dir, structure_num=structure_num, start_index=start_index,
-                                                        ground_motion_type=ground_motion_type, ground_motion_level=ground_motion_level, 
-                                                        maximum_duration=maximum_duration, section_country=section_country,
-                                                        prioritized=prioritized)
+    if not inference:
+        generate_random_structure.generate_random_structure(working_dir, structure_num, start_index,
+                                                            ground_motion_type, ground_motion_level, 
+                                                            maximum_duration, section_country, prioritized)
+    else:
+        generate_random_structure.generate_specific_structure(working_dir, geometries, gm_names, start_index, 
+                                                              ground_motion_type, ground_motion_level, 
+                                                              maximum_duration, section_country, prioritized)
+
     # 2-2. Run modal analysis
     run_pisa_all(analysis="modal")
     
     # 2-3. Set alpha, beta to structure.ipt
-    make_file.set_Rayleigh_coeff(target_dir=working_dir, structure_num=structure_num, start_index=start_index,
-                                 ground_motion_type=ground_motion_type)
-
+    make_file.set_Rayleigh_coeff(working_dir, structure_num, start_index, ground_motion_type)
 
     # 3. After setting rayleigh, run dynamic analysis
     run_pisa_all(analysis="structure")
 
     # 4. Generate graph
-    generate_structural_graph.generate_graph_NodeAsNode(working_dir, start_index=start_index, section_country=section_country)
+    generate_structural_graph.generate_graph_NodeAsNode(working_dir, start_index, section_country)
     
     
 
