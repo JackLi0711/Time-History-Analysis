@@ -1,10 +1,10 @@
 import torch
 
 
-GRAVITY = 9.81              # m/s2
-CONCRETE_DENSITY = 2400     # 2400 kg/m3
-STEEL_DENSITY = 8050        # 8050 kg/m3
-SLAB_THICKNESS = 0.15       # m
+GRAVITY = 9.81           # m/s^2
+CONCRETE_DENSITY = 2400  # 2400 kg/m^3
+STEEL_DENSITY = 8050     # 8050 kg/m^3
+SLAB_THICKNESS = 0.15    # m
 
 
 class Node:
@@ -33,8 +33,8 @@ class Node:
         
         slab_list = self.get_neighbor_slab()
         self.calculate_moment_inertia_slab(slab_list)
-            
-        
+
+
     def calculate_slab_weight(self):
         width_x = self.x_grid[1]/2 if self.x == min(self.x_grid) or self.x == max(self.x_grid) else self.x_grid[1]
         width_z = self.z_grid[1]/2 if self.z == min(self.z_grid) or self.z == max(self.z_grid) else self.z_grid[1]
@@ -60,7 +60,7 @@ class Node:
                 member_weight = section_area/100/100 * column_length/1000 * STEEL_DENSITY * GRAVITY / 1000  # kN
             self.self_weight += member_weight
     
-        
+
     def calculate_translational_weight(self):
         kN = self.self_weight
         kg = kN * 1000 / GRAVITY
@@ -68,9 +68,8 @@ class Node:
 
         # By the way get load_y
         self.load_y = -1 * self.self_weight          
-        
-        
-       
+
+
     def get_neighbor_slab(self):
         # Return each slab with a center point, fixed width1, fixed width2
         slab_list = []
@@ -108,7 +107,6 @@ class Node:
         
         return slab_list
     
-    
 
     def calculate_moment_inertia_slab(self, slab_list):
         for slab in slab_list:
@@ -123,13 +121,6 @@ class Node:
             self.Rz += slab_global_Iz / 4
 
 
-
-
-
-
-
-
-                
 class RigidZone:
     def __init__(self, node_name, timestep):
         self.name = node_name
@@ -144,4 +135,5 @@ class RigidZone:
         self.face_dict['y_p'] = dict({'momentY':torch.zeros(timestep), 'momentZ':torch.zeros(timestep), 'shearY':torch.zeros(timestep), 'shearZ':torch.zeros(timestep), 'plastic_hinge_My':torch.zeros(timestep), 'plastic_hinge_Mz':torch.zeros(timestep), 'length':0, 'Myield':0})
         self.face_dict['z_n'] = dict({'momentY':torch.zeros(timestep), 'momentZ':torch.zeros(timestep), 'shearY':torch.zeros(timestep), 'shearZ':torch.zeros(timestep), 'plastic_hinge_My':torch.zeros(timestep), 'plastic_hinge_Mz':torch.zeros(timestep), 'length':0, 'Myield':0})
         self.face_dict['z_p'] = dict({'momentY':torch.zeros(timestep), 'momentZ':torch.zeros(timestep), 'shearY':torch.zeros(timestep), 'shearZ':torch.zeros(timestep), 'plastic_hinge_My':torch.zeros(timestep), 'plastic_hinge_Mz':torch.zeros(timestep), 'length':0, 'Myield':0})
+
 

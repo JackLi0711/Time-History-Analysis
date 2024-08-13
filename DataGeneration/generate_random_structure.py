@@ -354,7 +354,7 @@ def _generate_ipt(modal_file_path,
     f.write('GUI_LoadCase  GUI_AREA_LOAD_DL  DL\n')
     f.write('GUI_AREA_LOAD_ASSIGNED_TYPE  BY_BEAN_SPAN_LOAD\n')
     f.write('GUI_Output  OutFlag  10  10  0  2  2  10  10\n')
-    f.write('Output  OutFlag  10  10  0  2  2  10  10\n')
+    f.write('Output  OutFlag  10  10  0  2  2  10  10\n')  # NodeRelDisp, NodeRelVel, NodeRelAcc
     f.write('% RESPONSE HISTORY %\n')
     f.write('STOP\n')
 

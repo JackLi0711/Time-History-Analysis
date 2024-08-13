@@ -13,7 +13,7 @@ import generate_structural_graph
 
 thread_quota    = 7
 parent_dir      = "D:/TimeHistoryAnalysis_regular"
-working_dir     = f"{parent_dir}/Data/Nonlinear_Dynamic_Analysis_CWA_TaiwanSection_BSE-1_GroundMotionExtrapolation_test/"
+working_dir     = f"{parent_dir}/Data/Nonlinear_Dynamic_Analysis_WorldGM_TaiwanAdjustedSection_MoreYFeature_BSE-1_Test5/"
 pisa            = f"{parent_dir}/Time-History-Analysis/DataGeneration/PISA3D_Batch_500nodes.exe"
 
 inference = False
@@ -28,7 +28,7 @@ else:
 
 
 # ground_motion_type: {ChiChi, World, World_processed, CWA}
-ground_motion_type = 'CWA'
+ground_motion_type = 'World_processed'
 
 # ground_motion_level: {BSE-1, BSE-2, mixed}
 ground_motion_level = 'BSE-1'
@@ -81,8 +81,6 @@ def make_sure_clean_again(case_dir):
         make_file.clean_NodeAccRecord(case_dir)
         make_file.clean_NodeVelRecord(case_dir)
         make_file.clean_NodeDisRecord(case_dir)
-
-
 
 
 def run_pisa_all(analysis="structure"):
@@ -163,8 +161,4 @@ if __name__ == '__main__':
 
     # 4. Generate graph
     generate_structural_graph.generate_graph_NodeAsNode(working_dir, start_index, section_country)
-    
-    
-
-    
     

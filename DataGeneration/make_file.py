@@ -53,6 +53,7 @@ def clean_ElemRecord(folder_path):
             keeped_elemRecord.append('\n'*2)
         
         elif is_number(contents[0]):
+            # member_name, timestep, Mz_i, Mz_j (Plas Hinge Yied Code), BendingMom.(4), ShearForce.(4)
             keeped_elemRecord.append(f"{current_elem},{contents[0]},{contents[1]},{contents[2]},{','.join(contents[9:17])}\n") 
             
             
