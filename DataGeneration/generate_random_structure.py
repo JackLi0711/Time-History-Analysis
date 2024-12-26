@@ -10,14 +10,14 @@ from structure import *
 import sections_tw, sections_usa
 
 
-# A table which correspond face to node feature's My face index
+# A table which correspond face to node feature's yielding moment face index
 FACE_HASH_TABLE = {
-    'x_n': 15,
-    'x_p': 17,
-    'y_n': 19,
-    'y_p': 21,
-    'z_n': 23,
-    'z_p': 25,
+    'x_n': 23,
+    'x_p': 25,
+    'y_n': 27,
+    'y_p': 29,
+    'z_n': 31,
+    'z_p': 33,
 }
 
 
@@ -512,11 +512,14 @@ def generate_random_structure(target_dir, structure_num, start_index=1,
                             member_same_location_dict[beam_XZ] = []
                         member_same_location_dict[beam_XZ].append(member_index)
 
-                        # assign_group_category
-                        if z == z_grid[0] or z == z_grid[-1]:
-                            member_group_category.append(f"{y}F_outer_beam")
-                        else:
-                            member_group_category.append(f"{y}F_inner_beam")
+                        # For original GraphLSTM, beams are divided into outer and inner beams
+                        # if z == z_grid[0] or z == z_grid[-1]:
+                        #     member_group_category.append(f"{y}F_outer_beam")
+                        # else:
+                        #     member_group_category.append(f"{y}F_inner_beam")
+
+                        # For GraphRL, beams are divided into X-dir. and Z-dir. beams
+                        member_group_category.append(f"{y}F_xdir_beam")
                         
                         init_section = len(beam_sections) - 1
                         member_section_list.append(init_section)
@@ -539,11 +542,14 @@ def generate_random_structure(target_dir, structure_num, start_index=1,
                             member_same_location_dict[beam_XZ] = []
                         member_same_location_dict[beam_XZ].append(member_index)
 
-                        # assign_group_category
-                        if x == x_grid[0] or x == x_grid[-1]:
-                            member_group_category.append(f"{y}F_outer_beam")
-                        else:
-                            member_group_category.append(f"{y}F_inner_beam")
+                        # For original GraphLSTM, beams are divided into outer and inner beams
+                        # if x == x_grid[0] or x == x_grid[-1]:
+                        #     member_group_category.append(f"{y}F_outer_beam")
+                        # else:
+                        #     member_group_category.append(f"{y}F_inner_beam")
+
+                        # For GraphRL, beams are divided into X-dir. and Z-dir. beams
+                        member_group_category.append(f"{y}F_zdir_beam")
                         
                         init_section = len(beam_sections) - 1
                         member_section_list.append(init_section)

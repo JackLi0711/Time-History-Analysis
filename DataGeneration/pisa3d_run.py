@@ -13,7 +13,7 @@ import generate_structural_graph
 
 thread_quota    = 7
 parent_dir      = "D:/TimeHistoryAnalysis_regular"
-working_dir     = f"{parent_dir}/Data/Nonlinear_Dynamic_Analysis_WorldGM_TaiwanAdjustedSection_MoreYFeature_BSE-1_Test5/"
+working_dir     = f"{parent_dir}/Data/Nonlinear_Dynamic_Analysis_WorldGM_TaiwanAdjustedMoreSection_MoreYFeature_MCE_0001-0500/"
 pisa            = f"{parent_dir}/Time-History-Analysis/DataGeneration/PISA3D_Batch_500nodes.exe"
 
 inference = False
@@ -23,7 +23,7 @@ if inference:
     structure_num = len(geometries)
     start_index = 21
 else:
-    structure_num = 5
+    structure_num = 500
     start_index = 1
 
 
@@ -31,7 +31,7 @@ else:
 ground_motion_type = 'World_processed'
 
 # ground_motion_level: {BSE-1, BSE-2, mixed}
-ground_motion_level = 'BSE-1'
+ground_motion_level = 'BSE-2'
 
 # section_country: {USA, Taiwan}
 section_country = 'Taiwan'

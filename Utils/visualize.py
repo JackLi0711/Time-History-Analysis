@@ -7,15 +7,11 @@ import matplotlib.patches as mpatches
 from sklearn.manifold import TSNE
 from torch_geometric.loader import DataLoader
 
-from .accuracy import *
-from .normalization import *
+from Utils.accuracy import *
+from Utils.normalization import *
 
 
 # https://stackoverflow.com/questions/31478077/how-to-make-two-markers-share-the-same-label-in-the-legend-using-matplotlib
-
-
-class AnyObject(object):
-    pass
 
 
 class data_handler(object):
@@ -42,7 +38,6 @@ def visualize_response(model, ckpt_dir, dataset, dataset_name, norm_dict, accura
     with torch.no_grad():
         output, keeped_indexes = model(batch.x, batch.edge_index, batch.edge_attr, batch.batch, batch.ptr, batch.sampled_index, batch.ground_motions, sample_node=False)
         x, y = batch.x[keeped_indexes], batch.y[keeped_indexes]
-    
 
     if response == "Acceleration_X":
         # normalized scale
@@ -51,6 +46,14 @@ def visualize_response(model, ckpt_dir, dataset, dataset_name, norm_dict, accura
         # original scale
         pred = denormalize_acc(pred_norm, norm_dict)
         true = denormalize_acc(true_norm, norm_dict)
+    elif response == "Acceleration_Z":
+        # normalized scale
+        pred_norm = output[:, :, 1]
+        true_norm = y[:, :, 1]
+        # original scale
+        pred = denormalize_acc(pred_norm, norm_dict)
+        true = denormalize_acc(true_norm, norm_dict)
+
 
     elif response == "Velocity_X":
         # normalized scale
@@ -59,6 +62,14 @@ def visualize_response(model, ckpt_dir, dataset, dataset_name, norm_dict, accura
         # original scale
         pred = denormalize_vel(pred_norm, norm_dict)
         true = denormalize_vel(true_norm, norm_dict)
+    elif response == "Velocity_Z":
+        # normalized scale
+        pred_norm = output[:, :, 3]
+        true_norm = y[:, :, 3]
+        # original scale
+        pred = denormalize_vel(pred_norm, norm_dict)
+        true = denormalize_vel(true_norm, norm_dict)
+
 
     elif response == "Displacement_X":
         # normalized scale
@@ -67,7 +78,6 @@ def visualize_response(model, ckpt_dir, dataset, dataset_name, norm_dict, accura
         # original scale
         pred = denormalize_disp(pred_norm, norm_dict)
         true = denormalize_disp(true_norm, norm_dict)
-
     elif response == "Displacement_Z":
         # normalized scale
         pred_norm = output[:, :, 5]
@@ -76,59 +86,109 @@ def visualize_response(model, ckpt_dir, dataset, dataset_name, norm_dict, accura
         pred = denormalize_disp(pred_norm, norm_dict)
         true = denormalize_disp(true_norm, norm_dict)
 
-    elif response == "Moment_Z_Column":
-        # Display momentZ on y_n.
+
+    elif response == "Moment_Y_Column":
+        # Display momentY on y_n.
         # normalized scale
         pred_norm = output[:, :, 8]
         true_norm = y[:, :, 8]
         # original scale
-        pred = denormalize_moment(pred_norm, norm_dict)
-        true = denormalize_moment(true_norm, norm_dict)
-
-    elif response == "Moment_Z_Xbeam":
-        # Display momentZ on x_p.
+        pred = denormalize_momentY(pred_norm, norm_dict)
+        true = denormalize_momentY(true_norm, norm_dict)
+    elif response == "Moment_Y_Xbeam":
+        # Display momentY on x_p.
         # normalized scale
         pred_norm = output[:, :, 7]
         true_norm = y[:, :, 7]
         # original scale
-        pred = denormalize_moment(pred_norm, norm_dict)
-        true = denormalize_moment(true_norm, norm_dict)
-
-    elif response == "Moment_Z_Zbeam":
-        # Display momentZ on z_p.
+        pred = denormalize_momentY(pred_norm, norm_dict)
+        true = denormalize_momentY(true_norm, norm_dict)
+    elif response == "Moment_Y_Zbeam":
+        # Display momentY on z_p.
         # normalized scale
         pred_norm = output[:, :, 11]
         true_norm = y[:, :, 11]
         # original scale
-        pred = denormalize_moment(pred_norm, norm_dict)
-        true = denormalize_moment(true_norm, norm_dict)
+        pred = denormalize_momentY(pred_norm, norm_dict)
+        true = denormalize_momentY(true_norm, norm_dict)
 
-    elif response == "Shear_Y_Column":
-        # Display shearY on y_n.
+
+    elif response == "Moment_Z_Column":
+        # Display momentZ on y_n.
         # normalized scale
         pred_norm = output[:, :, 14]
         true_norm = y[:, :, 14]
         # original scale
-        pred = denormalize_shear(pred_norm, norm_dict)
-        true = denormalize_shear(true_norm, norm_dict)
-
-    elif response == "Shear_Z_Xbeam":
-        # Display shearY on x_p.
+        pred = denormalize_momentZ(pred_norm, norm_dict)
+        true = denormalize_momentZ(true_norm, norm_dict)
+    elif response == "Moment_Z_Xbeam":
+        # Display momentZ on x_p.
         # normalized scale
         pred_norm = output[:, :, 13]
         true_norm = y[:, :, 13]
         # original scale
-        pred = denormalize_shear(pred_norm, norm_dict)
-        true = denormalize_shear(true_norm, norm_dict)
-
-    elif response == "Shear_Z_Zbeam":
-        # Display shearY on z_p.
+        pred = denormalize_momentZ(pred_norm, norm_dict)
+        true = denormalize_momentZ(true_norm, norm_dict)
+    elif response == "Moment_Z_Zbeam":
+        # Display momentZ on z_p.
         # normalized scale
         pred_norm = output[:, :, 17]
         true_norm = y[:, :, 17]
         # original scale
-        pred = denormalize_shear(pred_norm, norm_dict)
-        true = denormalize_shear(true_norm, norm_dict)
+        pred = denormalize_momentZ(pred_norm, norm_dict)
+        true = denormalize_momentZ(true_norm, norm_dict)
+
+
+    elif response == "Shear_Y_Column":
+        # Display shearY on y_n.
+        # normalized scale
+        pred_norm = output[:, :, 20]
+        true_norm = y[:, :, 20]
+        # original scale
+        pred = denormalize_shearY(pred_norm, norm_dict)
+        true = denormalize_shearY(true_norm, norm_dict)
+    elif response == "Shear_Y_Xbeam":
+        # Display shearY on x_p.
+        # normalized scale
+        pred_norm = output[:, :, 19]
+        true_norm = y[:, :, 19]
+        # original scale
+        pred = denormalize_shearY(pred_norm, norm_dict)
+        true = denormalize_shearY(true_norm, norm_dict)
+    elif response == "Shear_Y_Zbeam":
+        # Display shearY on z_p.
+        # normalized scale
+        pred_norm = output[:, :, 23]
+        true_norm = y[:, :, 23]
+        # original scale
+        pred = denormalize_shearY(pred_norm, norm_dict)
+        true = denormalize_shearY(true_norm, norm_dict)
+
+
+    elif response == "Shear_Z_Column":
+        # Display shearZ on y_n.
+        # normalized scale
+        pred_norm = output[:, :, 26]
+        true_norm = y[:, :, 26]
+        # original scale
+        pred = denormalize_shearZ(pred_norm, norm_dict)
+        true = denormalize_shearZ(true_norm, norm_dict)
+    elif response == "Shear_Z_Xbeam":
+        # Display shearZ on x_p.
+        # normalized scale
+        pred_norm = output[:, :, 25]
+        true_norm = y[:, :, 25]
+        # original scale
+        pred = denormalize_shearZ(pred_norm, norm_dict)
+        true = denormalize_shearZ(true_norm, norm_dict)
+    elif response == "Shear_Z_Zbeam":
+        # Display shearZ on z_p.
+        # normalized scale
+        pred_norm = output[:, :, 29]
+        true_norm = y[:, :, 29]
+        # original scale
+        pred = denormalize_shearZ(pred_norm, norm_dict)
+        true = denormalize_shearZ(true_norm, norm_dict)
 
 
     # num of grid(3) + grid index(3)
@@ -312,7 +372,6 @@ def visualize_ground_motion(ckpt_dir, dataset, dataset_name, norm_dict, index):
     save_dir = ckpt_dir / dataset_name / f"structure_{index}"  # /train/structure_0/
     save_dir.mkdir(parents=True, exist_ok=True)
 
-    
     device = "cuda"
     g = dataset[index]
     graph = g.clone().to(device)
@@ -529,7 +588,7 @@ def visualize_graph_embedding(model, ckpt_dir, dataset, dataset_name, norm_dict,
     
     def plot_TSNE(tsne, label, color, name):
         plt.figure(figsize=(10,10), facecolor="w")
-        plt.scatter(tsne[:,0], tsne[:,1], c = label, s = 100, alpha = 0.75, cmap='viridis')
+        plt.scatter(tsne[:,0], tsne[:,1], c=label, s=100, alpha=0.75, cmap='viridis')
         plt.xticks([])
         plt.yticks([])
         cbar = plt.colorbar()
@@ -538,10 +597,13 @@ def visualize_graph_embedding(model, ckpt_dir, dataset, dataset_name, norm_dict,
         plt.close()
         
     tsne = TSNE(n_components=2, init='random', perplexity=40, n_iter=1000).fit_transform(graph_embedding)
-    plot_TSNE(tsne, label1, color = "X span number", name="x_span_num")
-    plot_TSNE(tsne, label2, color = "Story number", name="story_num")
-    plot_TSNE(tsne, label3, color = "Z span number", name="z_span_num")
-    plot_TSNE(tsne, label4, color = "1st period", name="1st_period")
-    plot_TSNE(tsne, label5, color = "2nd period", name="2nd_period")
-    plot_TSNE(tsne, label6, color = "3rd period", name="3rd_period")
-    plot_TSNE(tsne, label7, color = "Number of nodes", name="node_num")
+    plot_TSNE(tsne, label1, color="X span number", name="x_span_num")
+    plot_TSNE(tsne, label2, color="Story number", name="story_num")
+    plot_TSNE(tsne, label3, color="Z span number", name="z_span_num")
+    plot_TSNE(tsne, label4, color="1st period", name="1st_period")
+    plot_TSNE(tsne, label5, color="2nd period", name="2nd_period")
+    plot_TSNE(tsne, label6, color="3rd period", name="3rd_period")
+    plot_TSNE(tsne, label7, color="Number of nodes", name="node_num")
+
+
+

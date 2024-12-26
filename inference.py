@@ -1,7 +1,8 @@
+import gc
 import os
 import sys
-#sys.path.append("../")
 import json
+import time
 import torch
 import random
 import logging
@@ -18,7 +19,7 @@ from Models.losses import *
 from Utils import dataset, accuracy, normalization
 
 
-def load_checkpoint(ckpt_dir, device, logger):
+def load_checkpoint(ckpt_dir, device):
     json_path = ckpt_dir / "training_args.json"
     args_json = json.loads(open(json_path, 'r').read())
 
@@ -29,15 +30,15 @@ def load_checkpoint(ckpt_dir, device, logger):
     norm_dict_path = ckpt_dir / "norm_dict.json"
     norm_dict = json.loads(open(norm_dict_path, 'r').read())
 
-    model_path = ckpt_dir / "model.pt"
+    model_path = ckpt_dir / "Models" / "model_Best.pt"
     model_kwargs = {"node_dim": 35, "edge_dim": 4, 
                     "gnn_num_layers": args.gnn_num_layers, "head_num": args.head_num,
                     "gnn_hidden_dim": args.gnn_hidden_dim, "latent_dim": args.latent_dim,
                     "graph_lstm_hidden_dim": args.graph_lstm_hidden_dim, "graph_lstm_num_layers": args.graph_lstm_num_layers,
                     "node_lstm_hidden_dim": args.node_lstm_hidden_dim, "node_lstm_num_layers": args.node_lstm_num_layers,
-                    "ground_motion_dim": 20, "output_dim": 18, "device": device}
+                    "ground_motion_dim": 20, "output_dim": 30, "device": device}
     model = GraphLSTM(**model_kwargs).to(device)
-    logger.info(f"--- Loading GraphLSTM from: {str(model_path)}")
+    print(f"--- Loading GraphLSTM from: {str(model_path)}")
     model.load_state_dict(torch.load(model_path, map_location=torch.device(device)))
     model.eval()
 
@@ -105,7 +106,7 @@ def get_target_accuracy(output, y):
     return overall_accuracy_dict, peak_accuracy_dict
 
 
-def get_loggings(ckpt_dir):
+def get_loggings(ckpt_dir, file_name):
 	logger = logging.getLogger(name='GraphLSTM')
 	logger.setLevel(level=logging.INFO)
     
@@ -118,7 +119,7 @@ def get_loggings(ckpt_dir):
 	logger.addHandler(stream_handler)
 	
     # file handler
-	file_handler = logging.FileHandler(ckpt_dir / "inference_record_GroundMotionExtrapolation.log")
+	file_handler = logging.FileHandler(ckpt_dir / file_name)
 	file_handler.setFormatter(formatter)
 	logger.addHandler(file_handler)
 	return logger
@@ -134,11 +135,75 @@ def set_random_seed(SEED: int):
 
 
 
-def inference():
+def data_distribution():
+    usage = "GraphRL"  # "GraphLSTM" or "GraphRL"
+    if usage == "GraphLSTM":
+        dataset_name = "Nonlinear_Dynamic_Analysis_WorldGM_TaiwanSection_MoreYFeature_DBE1000+MCE1000"
+        date = "2024_08_20__16_51_02"
+    elif usage == "GraphRL": 
+        dataset_name = "Nonlinear_Dynamic_Analysis_WorldGM_TaiwanAdjustedMoreSection_MoreYFeature_MCE"
+        date = "2024_11_07__07_17_12"
+
+    result_dir = Path("../Results")
+    ckpt_dir = result_dir / dataset_name / date
+    #logger = get_loggings(ckpt_dir, file_name="inference_record_PlasticHingePrediction.log")
+    device = "cuda" if torch.cuda.is_available() else "cpu"
+    args, norm_dict, model = load_checkpoint(ckpt_dir, device)
+    set_random_seed(args.random_seed)
+    dset = dataset.GroundMotionDataset(folder=args.dataset_name,
+                                       graph_type=args.whatAsNode,
+                                       data_num=args.data_num,
+                                       timesteps=args.timesteps,
+                                       other_folders=args.other_datasets)
+    print(f"Num of structure graph: {len(dset)}")
+    print(f"structure_1 graph data: {dset[0]}\n")
+
+    # normalization
+    dataset_norm, norm_dict = normalization.normalize_dataset(dset, random_sample=args.random_sample)
+    print(f"Normlization structure_1 graph: {dataset_norm[0]}")
+    print(f"Normalized feastures: \n{norm_dict}\n")
+
+    # remove the memory usage of original dataset
+    del dset
+    gc.collect()
+    print("Remove the memory usage of original dataset!\n")
+
+    data_num = len(dataset_norm)
+    train_ratio, valid_ratio, test_ratio = args.train_split_ratio
+    train_num, valid_num = int(data_num*train_ratio), int(data_num*valid_ratio)
+    test_num = data_num - train_num - valid_num
+    train_index, valid_index, test_index = random_split(list(range(data_num)), [train_num, valid_num, test_num])
+    train_dataset = [dataset_norm[i] for i in list(train_index)]
+    valid_dataset = [dataset_norm[i] for i in list(valid_index)]
+    test_dataset = [dataset_norm[i] for i in list(test_index)]
+    print(f"Num of train data: {len(train_dataset)}")
+    print(f"Num of valid data: {len(valid_dataset)}")
+    print(f"Num of test data: {len(test_dataset)}\n")
+
+    # dataloader
+    batch_size = args.batch_size
+    train_loader = DataLoader(train_dataset, batch_size=batch_size, shuffle=True)
+    valid_loader = DataLoader(valid_dataset, batch_size=batch_size, shuffle=False)
+    test_loader = DataLoader(test_dataset, batch_size=batch_size, shuffle=False)
+    miniBatch = next(iter(train_loader))
+    print(f"Batch size = {batch_size}")
+    print(f"One mini DataBatch for training:\n{miniBatch}")
+    print(f"graph sampled_index: {miniBatch.sampled_index}")
+    print(f"graph ptr: {miniBatch.ptr}")
+
+    data_sample_indexes = {"train": {}, "valid": {}, "test": {}}
+    for category, dset in zip(['train', 'valid', 'test'], [train_dataset, valid_dataset, test_dataset]):
+        for norm_graph in dset:
+            data_sample_indexes[category][norm_graph.path] = norm_graph.sampled_index
+    with open('./data_path_and_sample_index.json', 'w') as f:
+        json.dump(data_sample_indexes, f, indent=4)
+
+
+def inference_for_extrapolation():
     device = "cuda" if torch.cuda.is_available() else "cpu"
     ckpt_dir = Path("../Results/2023_03_26__10_35_37")
-    logger = get_loggings(ckpt_dir)
-    args, norm_dict, model = load_checkpoint(ckpt_dir, device, logger)
+    logger = get_loggings(ckpt_dir, file_name="inference_record_GroundMotionExtrapolation.log")
+    args, norm_dict, model = load_checkpoint(ckpt_dir, device)
 
     dataset_normed = load_dataset(folder="Nonlinear_Dynamic_Analysis_CWA_TaiwanSection_BSE-1_GroundMotionExtrapolation",
                                   graph_type="NodeAsNode",
@@ -193,37 +258,122 @@ def inference():
         json.dump(inference_accuracy, f)
 
 
-def data_distribution():
-    set_random_seed(731)
-    dset = dataset.GroundMotionDataset(folder="Nonlinear_Dynamic_Analysis_WorldGM_TaiwanSection_BSE-2",
-                                    graph_type="NodeAsNode",
-                                    data_num=2000,
-                                    timesteps=1400,
-                                    other_folders=["Nonlinear_Dynamic_Analysis_WorldGM_TaiwanSection_BSE-1"])
-    dataset_norm, norm_dict = normalization.normalize_dataset(dset, random_sample=True)
-    data_num = len(dataset_norm)
+def inference_for_ps_prediction():
+    usage = "GraphRL"  # "GraphLSTM" or "GraphRL"
+    if usage == "GraphLSTM":
+        dataset_name = "Nonlinear_Dynamic_Analysis_WorldGM_TaiwanSection_MoreYFeature_DBE1000+MCE1000"
+        date = "2024_08_20__16_51_02"
+    elif usage == "GraphRL": 
+        dataset_name = "Nonlinear_Dynamic_Analysis_WorldGM_TaiwanAdjustedMoreSection_MoreYFeature_MCE"
+        date = "2024_11_07__07_17_12"
 
-    train_ratio, valid_ratio, test_ratio = [0.7, 0.2, 0.1]
+    result_dir = Path("../Results")
+    ckpt_dir = result_dir / dataset_name / date
+    #logger = get_loggings(ckpt_dir, file_name="inference_record_PlasticHingePrediction.log")
+    device = "cuda" if torch.cuda.is_available() else "cpu"
+    args, norm_dict, model = load_checkpoint(ckpt_dir, device)
+
+    # set random seed
+    set_random_seed(args.random_seed)
+
+    # dataset
+    dset = dataset.GroundMotionDataset(folder=args.dataset_name,
+                                       graph_type=args.whatAsNode,
+                                       data_num=args.data_num,
+                                       timesteps=args.timesteps,
+                                       other_folders=args.other_datasets)
+    print(f"Num of structure graph: {len(dset)}")
+    print(f"structure_1 graph data: {dset[0]}\n")
+
+    # normalization
+    dataset_norm, norm_dict = normalization.normalize_dataset(dset, random_sample=args.random_sample)
+    print(f"Normlization structure_1 graph: {dataset_norm[0]}")
+    print(f"Normalized feastures: \n{norm_dict}\n")
+
+    # remove the memory usage of original dataset
+    del dset
+    gc.collect()
+    print("Remove the memory usage of original dataset!\n")
+
+    # spilt into train_dataset, valid dataset and test dataset
+    data_num = len(dataset_norm)
+    train_ratio, valid_ratio, test_ratio = args.train_split_ratio
     train_num, valid_num = int(data_num*train_ratio), int(data_num*valid_ratio)
     test_num = data_num - train_num - valid_num
     train_index, valid_index, test_index = random_split(list(range(data_num)), [train_num, valid_num, test_num])
+    train_dataset = [dataset_norm[i] for i in list(train_index)]
+    valid_dataset = [dataset_norm[i] for i in list(valid_index)]
+    test_dataset = [dataset_norm[i] for i in list(test_index)]
+    print(f"Num of train data: {len(train_dataset)}")
+    print(f"Num of valid data: {len(valid_dataset)}")
+    print(f"Num of test data: {len(test_dataset)}\n")
 
-    train_dataset = [dataset_norm[i] for i in list(train_index)]  # len: 1399
-    valid_dataset = [dataset_norm[i] for i in list(valid_index)]  # len: 399
-    test_dataset = [dataset_norm[i] for i in list(test_index)]    # len: 201
-    print(f"train: {len(train_dataset)}, valid: {len(valid_dataset)}, test: {len(test_dataset)}")
+    # dataloader
+    batch_size = args.batch_size
+    train_loader = DataLoader(train_dataset, batch_size=batch_size, shuffle=True)
+    valid_loader = DataLoader(valid_dataset, batch_size=batch_size, shuffle=False)
+    test_loader = DataLoader(test_dataset, batch_size=batch_size, shuffle=False)
+    miniBatch = next(iter(train_loader))
+    print(f"Batch size = {batch_size}")
+    print(f"One mini DataBatch for training:\n{miniBatch}")
+    print(f"graph sampled_index: {miniBatch.sampled_index}")
+    print(f"graph ptr: {miniBatch.ptr}")
 
-    train_data_paths = [graph.path for graph in train_dataset]
-    valid_data_paths = [graph.path for graph in valid_dataset]
-    test_data_paths = [graph.path for graph in test_dataset]
-    data_paths = {"train": train_data_paths, "valid": valid_data_paths, "test": test_data_paths}
-    with open('data_path.json', 'w') as f:
-        json.dump(data_paths, f)
+    data_paths = {}
+    data_paths['train'] = [graph.path for graph in train_dataset]
+    data_paths['valid'] = [graph.path for graph in valid_dataset]
+    data_paths['test'] = [graph.path for graph in test_dataset]
+
+    with open(ckpt_dir / "data_path_and_sample_index.json", "r") as f:
+        data_path_and_sample_index = json.load(f)
+    assert data_paths["train"] == list(data_path_and_sample_index["train"].keys())
+    assert data_paths["valid"] == list(data_path_and_sample_index["valid"].keys())
+    assert data_paths["test"] == list(data_path_and_sample_index["test"].keys())
+    # for category in data_paths.keys():
+    #     print(category)
+    #     for i in range(10):
+    #         print(data_paths[category][i])
+    #         print(list(data_path_and_sample_index[category].keys())[i])
+
+    plasticHingeClassifier_strongAxis = accuracy.PlasticHingeClassifier(yield_factor=args.yield_factor, specific_location=False, local_axis='Z')
+    plasticHingeClassifier_strongAxis_1Fcolumn = accuracy.PlasticHingeClassifier(yield_factor=args.yield_factor, specific_location=True, local_axis='Z', norm_dict=norm_dict)
+    plasticHingeClassifier_weakAxis = accuracy.PlasticHingeClassifier(yield_factor=args.yield_factor, specific_location=False, local_axis='Y', neglect_beam_My=args.neglect_beam_My_Sz)
+    plasticHingeClassifier_weakAxis_1Fcolumn = accuracy.PlasticHingeClassifier(yield_factor=args.yield_factor, specific_location=True, local_axis='Y', neglect_beam_My=args.neglect_beam_My_Sz, norm_dict=norm_dict)
+    t_start = time.time()
+    with torch.no_grad():
+        for category, loader in zip(("train", "valid", "test"), (train_loader, valid_loader, test_loader)):
+            print(f"Start inference for {category} dataset")
+            for batch in loader:
+                batch = batch.to(device)
+                sampled_index_batch = [None]
+                output, keeped_indexes = model.forward(batch.x, batch.edge_index, batch.edge_attr, 
+                                                    batch.batch, batch.ptr, sampled_index_batch, 
+                                                    batch.ground_motions, sample_node=False)
+                x, y = batch.x[keeped_indexes], batch.y[keeped_indexes]
+
+                plasticHingeClassifier_strongAxis.forward(x, output, y)
+                plasticHingeClassifier_strongAxis_1Fcolumn.forward(x, output, y)
+                plasticHingeClassifier_weakAxis.forward(x, output, y)
+                plasticHingeClassifier_weakAxis_1Fcolumn.forward(x, output, y)
+
+            print(f"Strong Axis (all member): {np.array(plasticHingeClassifier_strongAxis.section_accuracy_Mz)}")  # [TP, FP, FN, TN]
+            print(f"Strong Axis (1F column): {np.array(plasticHingeClassifier_strongAxis_1Fcolumn.section_accuracy_Mz)}")
+            print(f"Weak Axis (all member): {np.array(plasticHingeClassifier_weakAxis.section_accuracy_Mz)}")
+            print(f"Weak Axis (1F column): {np.array(plasticHingeClassifier_weakAxis_1Fcolumn.section_accuracy_Mz)}\n")
+            plasticHingeClassifier_strongAxis.section_accuracy_Mz = [0, 0, 0, 0]
+            plasticHingeClassifier_strongAxis_1Fcolumn.section_accuracy_Mz = [0, 0, 0, 0]
+            plasticHingeClassifier_weakAxis.section_accuracy_Mz = [0, 0, 0, 0]
+            plasticHingeClassifier_weakAxis_1Fcolumn.section_accuracy_Mz = [0, 0, 0, 0]
+    t_end = time.time()
+    print(f"Time elapsed: {t_end - t_start:.3f} sec\n")
 
 
 
 
 if __name__ == "__main__":
-    inference()
-    #data_distribution()
+    # data_distribution()
+    # inference_for_extrapolation()
+    inference_for_ps_prediction()
     pass
+
+

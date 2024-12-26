@@ -1,6 +1,6 @@
+import copy
 import torch
 import torch.nn as nn
-import copy
 from Utils import normalization    
 
 
@@ -30,29 +30,51 @@ def normalized_MSE(node_out, node_y):
 
 
 class PlasticHingeClassifier(nn.Module):
-    def __init__(self, yield_factor=0.90, specific_location=False, norm_dict=None):
+    def __init__(self, yield_factor=0.90, specific_location=False, local_axis='Z', neglect_beam_My=True, norm_dict=None):
         super(PlasticHingeClassifier, self).__init__()
         self.specific_location = specific_location
+        self.local_axis = local_axis
+        self.neglect_beam_My = neglect_beam_My
         self.norm_dict = norm_dict
 
-        self.section_info_dim = 2
-        self.Myield_start_index = 24
-        self.Myield_end_index = 24 + (6 - 1) * self.section_info_dim + 1
-        self.Myield_yn_index = 28
-        self.Myield_yp_index = 30
-        self.output_start_index = 6
-        self.output_end_index = 12 
-        self.output_yn_index = 8
-        self.output_yp_index = 9
+        if self.local_axis == 'Z':  # MomentZ (strong-axis)
+            # X feature
+            self.Myield_yn_index = 28
+            self.Myield_yp_index = 30
+            self.section_info_dim = 2
+            self.Myield_start_index = 24
+            self.Myield_end_index = 24 + (6 - 1) * self.section_info_dim + 1
+            # Y target
+            self.output_yn_index = 14     # (Mz, Sy): 8  --> (My, Mz, Sy, Sz): 14
+            self.output_yp_index = 15     # (Mz, Sy): 9  --> (My, Mz, Sy, Sz): 15
+            self.output_start_index = 12  # (Mz, Sy): 6  --> (My, Mz, Sy, Sz): 12
+            self.output_end_index = 18    # (Mz, Sy): 12 --> (My, Mz, Sy, Sz): 18
+
+        elif self.local_axis == 'Y':  # MomentY (weak-axis)
+            # X feature
+            self.Myield_yn_index = 28
+            self.Myield_yp_index = 30
+            self.section_info_dim = 2
+            self.Myield_start_index = 28 if self.neglect_beam_My else 24
+            self.Myield_end_index = 28 + (2 - 1) * self.section_info_dim + 1 if self.neglect_beam_My else 24 + (6 - 1) * self.section_info_dim + 1
+            # Y target
+            self.output_yn_index = 8
+            self.output_yp_index = 9
+            self.output_start_index = 8 if self.neglect_beam_My else 6
+            self.output_end_index = 10 if self.neglect_beam_My else 12
+
+        else:
+            raise ValueError("local_axis should be either 'Z' or 'Y'")
+        
         self.Hz = 20
         self.yield_factor = yield_factor
-        self.section_accuracy_Mz = [0, 0, 0, 0]     # [TP, FP, FN, TN]
+        self.section_accuracy_Mz = [0, 0, 0, 0]  # [TP, FP, FN, TN]
 
 
     def get_accuracy_and_reset(self, record_Mz, epoch, t_v=0):
         result_Mz = copy.deepcopy(self.section_accuracy_Mz)
         if record_Mz is not None:
-            record_Mz[t_v, epoch, 0:4] = self.section_accuracy_Mz
+            record_Mz[t_v, epoch, 0:4] = result_Mz
         self.section_accuracy_Mz = [0, 0, 0, 0]
         return result_Mz, record_Mz
 
@@ -78,11 +100,10 @@ class PlasticHingeClassifier(nn.Module):
             condition_pred = torch.cat([condition_pred_bot, condition_pred_top], dim=0)
 
         else:
-            # node_out, node_y: [node_num in a mini-batch, output dimension]
+            # node_out, node_y: [number of sample nodes in a batch, timesteps, output dimension]
             condition_not_zero = (x[:, self.Myield_start_index : self.Myield_end_index : self.section_info_dim] != 0)
-            condition_real = (torch.max(node_y[:, :, 2:8].abs(), dim=1)[0] >= self.yield_factor * x[:, self.Myield_start_index : self.Myield_end_index : self.section_info_dim])
-            condition_pred = (torch.max(node_out[:, :, 2:8].abs(), dim=1)[0] >= self.yield_factor * x[:, self.Myield_start_index : self.Myield_end_index : self.section_info_dim])
-        
+            condition_real = (torch.max(node_y[:, :, self.output_start_index : self.output_end_index].abs(), dim=1)[0] >= self.yield_factor * x[:, self.Myield_start_index : self.Myield_end_index : self.section_info_dim])
+            condition_pred = (torch.max(node_out[:, :, self.output_start_index : self.output_end_index].abs(), dim=1)[0] >= self.yield_factor * x[:, self.Myield_start_index : self.Myield_end_index : self.section_info_dim])
         
         plastic_hinge_real = torch.logical_and(condition_real, condition_not_zero)
         plastic_hinge_pred = torch.logical_and(condition_pred, condition_not_zero)
