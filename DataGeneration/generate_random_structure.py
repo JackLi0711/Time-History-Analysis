@@ -6,8 +6,8 @@ import numpy as np
 from pathlib import Path
 from copy import deepcopy
 
-from structure import *
-import sections_tw, sections_usa
+from DataGeneration.structure import *
+from DataGeneration import sections_tw, sections_usa
 
 
 # A table which correspond face to node feature's yielding moment face index
@@ -23,11 +23,11 @@ FACE_HASH_TABLE = {
 
 def _strongColumn_weakBeam_criterion(node_need_beta, node_neighbor_Mp_matrix):
         """Check if all beta is greater than 1."""
-        Mpc = node_neighbor_Mp_matrix @ torch.tensor([0, 0, 1, 1, 0, 0]).unsqueeze(1).float()    # [node_number, 6]
-        Mpb_x = node_neighbor_Mp_matrix @ torch.tensor([1, 1, 0, 0, 0, 0]).unsqueeze(1).float()  # [node_number, 6]
-        Mpb_z = node_neighbor_Mp_matrix @ torch.tensor([0, 0, 0, 0, 1, 1]).unsqueeze(1).float()  # [node_number, 6]
-        beta_x = (Mpc / Mpb_x).squeeze()  # [node_number]
-        beta_z = (Mpc / Mpb_z).squeeze()  # [node_number]
+        Mpc = node_neighbor_Mp_matrix @ torch.tensor([0, 0, 1, 1, 0, 0]).unsqueeze(1).float()    # (node_number, 6) @ (6, 1) = (node_number, 1)
+        Mpb_x = node_neighbor_Mp_matrix @ torch.tensor([1, 1, 0, 0, 0, 0]).unsqueeze(1).float()  # (node_number, 6) @ (6, 1) = (node_number, 1)
+        Mpb_z = node_neighbor_Mp_matrix @ torch.tensor([0, 0, 0, 0, 1, 1]).unsqueeze(1).float()  # (node_number, 6) @ (6, 1) = (node_number, 1)
+        beta_x = (Mpc / Mpb_x).squeeze()  # (node_number,)
+        beta_z = (Mpc / Mpb_z).squeeze()  # (node_number,)
         beta_pass = torch.min(beta_x[node_need_beta == 1]).item() > 1 and torch.min(beta_z[node_need_beta == 1]).item() > 1
         
         # first make sure beta passes, then transform beta

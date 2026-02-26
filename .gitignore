@@ -1,20 +1,16 @@
-*雜項
-*check/
-*DataGeneration/__pycache__
-*DataGeneration/PISA3D_Batch_500nodes.exe
+雜項/
+Check/
+.vscode/
 
-*GroundMotionPreprocessing/AriasIntensityCropping/
-*GroundMotionPreprocessing/Spectrums/
+GroundMotionPreprocessing/AriasIntensityCropping/
+GroundMotionPreprocessing/Spectrums/
 
-*Interpretability/feature_importance_results/
-*Interpretability/tsne_results/
+Interpretability/feature_importance_results/
+Interpretability/tsne_results/
 
-*/__pycache__
+Visualization/ground_motions/
+Visualization/scaled_spectrum/
+Visualization/spectrum/
 
-*Visualization/ground_motions/
-*Visualization/scaled_spectrum/
-*Visualization/spectrum/
-
-*test_AbsAcc.ipynb
-*test_sections.ipynb
-*paper_review.ipynb
+*__pycache__
+*PISA3D_Batch_500nodes.exe

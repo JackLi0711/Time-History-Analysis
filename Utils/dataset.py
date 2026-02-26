@@ -23,7 +23,7 @@ class GroundMotionDataset(Dataset):
         batch = 10
         graphs = []
 
-        random.seed(731)
+        # random.seed(731)
         all_folders = os.listdir(folder)
         all_folders = [join(folder, f) for f in all_folders]
         for other_folder in self.other_folders:
@@ -64,6 +64,12 @@ class GroundMotionDataset(Dataset):
             new_y[:, :, 1] = graph.y[:, :, 1] + graph.ground_motion_2[:, 0]  # torch.mean(graph.ground_motion_2, dim=1)
             new_y[:, :, 2:] = graph.y[:, :, 2:]
             graph.y = new_y
+
+            x_span_num = int(graph.x[0, 0].item() - 1)
+            story_num = int(graph.x[0, 1].item() - 1)
+            z_span_num = int(graph.x[0, 2].item() - 1)
+            geometry = f"X{x_span_num}_Z{z_span_num}_Y{story_num}"
+            graph.geometry = geometry
 
             graphs.append(graph)
 

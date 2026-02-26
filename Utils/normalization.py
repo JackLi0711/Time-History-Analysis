@@ -180,11 +180,12 @@ def structureSampling(normed_graph, norm_dict, random_sample):
 
 
 # Normalize the whole dataset.
-def normalize_dataset(dataset, random_sample=False):
-    norm_dict = dict()
-    norm_dict = get_norm_dict(dataset, norm_dict)
+def normalize_dataset(dataset, norm_dict=None, random_sample=False):
+    if norm_dict is None:
+        norm_dict = dict()
+        norm_dict = get_norm_dict(dataset, norm_dict)
+        
     normed_dataset = []
-
     for graph in dataset:
         graph_norm = normalize(graph, norm_dict)
         graph_norm = structureSampling(graph_norm, norm_dict, random_sample)

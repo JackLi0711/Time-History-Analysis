@@ -181,14 +181,14 @@ def main(args):
     args_temp = deepcopy(args)
     args_temp.ckpt_dir = str(args_temp.ckpt_dir)
     with open(args.ckpt_dir / 'training_args.json', 'w') as f:
-        json.dump(vars(args_temp), f)
+        json.dump(vars(args_temp), f, indent=4)
 
     norm_dict_save = {}
     for key in norm_dict.keys():
         norm_dict_save[key] = norm_dict[key]
 
     with open(args.ckpt_dir / 'norm_dict.json', 'w') as f:
-        json.dump(norm_dict_save, f)
+        json.dump(norm_dict_save, f, indent=4)
         
     # save all dataset data path
     data_paths = {}
@@ -196,7 +196,7 @@ def main(args):
     data_paths['valid'] = [graph.path for graph in valid_dataset]
     data_paths['test'] = [graph.path for graph in test_dataset]
     with open(args.ckpt_dir / 'data_paths.json', 'w') as f:
-        json.dump(data_paths, f)
+        json.dump(data_paths, f, indent=4)
 
     # construct model
     model_constructor_args = {
@@ -407,7 +407,7 @@ def main(args):
 
     plot.plot_plastic_hinge_accuracy(ps_record_strongAxis, args.ckpt_dir, specific_location=False, local_axis='Z')
     plot.plot_plastic_hinge_accuracy(ps_record_strongAxis_1Fcolumn, args.ckpt_dir, specific_location=True, local_axis='Z')
-    plot.plot_plastic_hinge_accuracy(ps_record_weakAxis, args.ckpt_dir, local_axis='Y', specific_location=False, local_axis='Y')
+    plot.plot_plastic_hinge_accuracy(ps_record_weakAxis, args.ckpt_dir, specific_location=False, local_axis='Y')
     plot.plot_plastic_hinge_accuracy(ps_record_weakAxis_1Fcolumn, args.ckpt_dir, specific_location=True, local_axis='Y')
 
     # reload the best model
