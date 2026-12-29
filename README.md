@@ -1,0 +1,127 @@
+# Time-History-Analysis
+
+以圖神經網路 GraphLSTM 預測鋼構架在雙向地震下的非線性動力歷時反應（NRHA），作為 NRHA 的代理模型。訓練好的模型用在 [GraphRL-StoryLevel](https://github.com/JackLi0711/GraphRL-StoryLevel)，在設計最佳化中取代實際的 NRHA。
+
+本文件是「NRHA 資料集 → 代理模型 → 應用」三者對應關係的正本。資料與模型都不在 git 裡，以下寫的是本機路徑。
+
+## 三個資料夾的關係
+
+```
+D:\TimeHistoryAnalysis_regular\Data\GroundMotions_World_processed_BSE-1、BSE-2   地震庫，各 88 筆
+        │  DataGeneration/：產生隨機結構，以 PISA3D 分析
+        ▼
+D:\TimeHistoryAnalysis_regular\Data\<資料集>\structure_<N>_World_processed\      NRHA 資料集
+        │  train.py：用哪些資料集記在 training_args.json，每個結構的分組記在 data_paths.json
+        ▼
+D:\TimeHistoryAnalysis_regular\Results\<資料集資料夾>\<時間戳>\                  代理模型（checkpoint）
+        │  手動複製整個時間戳資料夾
+        ▼
+D:\GraphRL_StoryLevel_GitHub\NonlinearDynamicAnalysisSimulator\trained_GraphLSTM\<時間戳>\   應用
+```
+
+時間戳是 checkpoint 的識別名，在 `Results\` 與 GraphRL 兩邊相同。要追溯 GraphRL 用的模型是哪些資料訓練的：以時間戳在下方「代理模型」表找到資料集，再到「NRHA 資料集」表看內容。
+
+## NRHA 資料集（`Data\`）
+
+名稱省略共同前綴 `Nonlinear_Dynamic_Analysis_WorldGM_`。
+
+| 資料集 | 結構數（編號） | 地震庫 | `graph.y` 維度 | 用它訓練的 checkpoint |
+|---|---|---|---|---|
+| `TaiwanSection_BSE-1` | 1000（1–1000） | BSE-1 | 18 | `2023_07_11`、`2023_07_16`、`2023_07_20`（兩個） |
+| `TaiwanSection_BSE-2` | 1000（1–1000） | BSE-2 | 18 | 同上 |
+| `TaiwanMoreSection_MCE_0001_2000` | 2000（1–2000） | BSE-2 | 18 | `2023_12_05` |
+| `TaiwanAdjustedMoreSection_MCE_0001-2000` | 2000（1–2000） | BSE-2 | 18 | `2024_01_12`、`2024_01_14` |
+| `TaiwanAdjustedMoreSection_MCE_2001-3000` | 1000（2001–3000） | BSE-2 | 18 | `2024_01_14` |
+| `TaiwanSection_MoreYFeature_BSE-1_0001-1000` | 1000（1–1000） | BSE-1 | 30 | `2024_08_20`（兩個） |
+| `TaiwanSection_MoreYFeature_BSE-2_0001-1000` | 1000（1–1000） | BSE-2 | 30 | `2024_08_20`（兩個） |
+| `TaiwanAdjustedMoreSection_MoreYFeature_MCE_0001-2000` | 2000（1–2000） | BSE-2 | 30 | `2024_11_07` |
+| `TaiwanAdjustedMoreSection_MoreYFeature_MCE_2001-3000` | 1000（2001–3000） | BSE-2 | 30 | `2024_11_07` |
+| `TaiwanAdjustedMoreSection_MoreYFeature_MCE_OpenSees_0001-2000` | 2000（1–2000） | BSE-2 | 30 | `2025_04_23`、`2025_05_09`、`2025_05_19` |
+| `TaiwanAdjustedMoreSection_MoreYFeature_MCE_OpenSees_2001-3000` | 1000（2001–3000） | BSE-2 | 30 | `2025_04_23`、`2025_05_09`、`2025_05_19` |
+
+- 每個結構一個資料夾：`structure.ipt`、`modal.ipt`（PISA3D 輸入檔）、`ground_motion_1.txt`、`ground_motion_2.txt`（雙向地震）、`structure_graph_NodeAsNode.pt`（訓練用的圖）。
+- **`MCE_OpenSees` 由同名的 `MCE` 衍生**：同編號是同一個結構、同一筆地震，只有圖不同。其他名稱相近的資料集（例如有無 `MoreYFeature`）編號相同也不是同一個結構。
+- `..._MCE_OpenSees_0001-3000_norm_dict.json` 是兩段合計 3000 筆的正規化範圍，與 `2025_05_19` 的 `norm_dict.json` 內容相同。
+
+### 命名規則
+
+- **斷面池**
+  - `TaiwanSection`：台灣常用斷面，梁柱各 9 種（Tony 使用）
+  - `TaiwanMoreSection`：台灣常用斷面，梁柱各 15 種（`sections_tw.py` 斷面表的第 0–8、15–20 項；接手初期使用）
+  - `TaiwanAdjustedMoreSection`：台灣常用斷面，梁柱各 15 種（斷面表的第 0–14 項，即 `BEAM_SECTION_DATASET[0:15]`、`COLUMN_SECTION_DATASET[0:15]`；接手後主要使用）
+- **地震強度**：`BSE-1`／`DBE` 是設計基準地震，`BSE-2`／`MCE` 是最大考量地震。兩種寫法強度等級相同、地震庫也相同，差別在 NRHA 資料集由誰產生：`BSE-1`、`BSE-2` 為 Tony，`DBE`、`MCE` 為接手後。
+- **`MoreYFeature`**：`graph.y` 補上 momentY（6）與 shearZ（6），最後一維由 18 增為 30（acc 2、vel 2、disp 2、My 6、Mz 6、Sy 6、Sz 6）。
+- **`OpenSees`**：圖中的模態特徵（`graph.x` 第 9–22 欄）由 PISA3D 的結果換成 OpenSees 算出的結果；歷時反應 `graph.y` 不變，仍是 PISA3D 的分析結果。
+- **`0001-2000`、`2001-3000`**：結構編號範圍。
+
+## 代理模型（`Results\`）
+
+資料夾名稱省略共同前綴 `Nonlinear_Dynamic_Analysis_WorldGM_`。資料量（`data_num`）是**整個資料集的大小**，再依 7:2:1 切成訓練／驗證／測試。
+
+| 資料夾 | checkpoint | 資料集 | 資料量（訓練／驗證／測試） | GraphRL |
+|---|---|---|---|---|
+| `TaiwanSection_DBE1000+MCE1000` | `2023_07_11__22_49_23` | `TaiwanSection_BSE-1`＋`BSE-2` | 2000 | — |
+| 同上 | `2023_07_16__11_06_12` | 同上 | 2000 | — |
+| 同上 | `2023_07_20__15_43_32` | 同上 | 2000 | — |
+| 同上 | `2023_07_20__22_46_09` | 同上 | 2000 | — |
+| `TaiwanMoreSection_MCE` | `2023_12_05__19_09_23` | `TaiwanMoreSection_MCE_0001_2000` ¹ | 2000 | — |
+| `TaiwanAdjustedMoreSection_MCE` | `2024_01_12__14_48_26` | `TaiwanAdjustedMoreSection_MCE_0001-2000` ¹ | 2000 | — |
+| 同上 | `2024_01_14__00_07_29` | 上列＋`..._2001-3000` ¹ | 3000 | — |
+| `TaiwanSection_MoreYFeature_DBE1000+MCE1000` | `2024_08_20__15_54_56` | `TaiwanSection_MoreYFeature_BSE-1`＋`BSE-2` ² | 2000（1400／400／200） | — |
+| 同上 | `2024_08_20__16_51_02` | 同上 ² | 2000（1400／400／200） | — |
+| `TaiwanAdjustedMoreSection_MoreYFeature_MCE` | `2024_11_07__07_17_12` | `..._MoreYFeature_MCE_0001-2000`＋`2001-3000` | 3000（2100／600／300） | 有複本；PISA 階段使用 |
+| `TaiwanAdjustedMoreSection_MoreYFeature_MCE_OpenSees` | `2025_04_23__13_18_19` | `..._MCE_OpenSees_0001-2000`＋`2001-3000` ³ | 2000（1400／400／200） | 有複本；未使用 |
+| 同上 | `2025_05_09__22_48_35` | 同上 ³ | 2500（1750／500／250） | — |
+| 同上 | `2025_05_19__22_59_28` | 同上 | 3000（2100／600／300） | **目前預設** |
+
+- ¹ 資料集改過名，依下方「舊名對照」推定。
+- ² `training_args.json` 的 `comment` 與 `ckpt_dir` 寫 AdjustedMoreSection，但資料實際是 `TaiwanSection` 的 9 種斷面，以資料集名稱為準。
+- ³ 從兩段共 3000 個結構中抽取，不是只用前 2000 個（`2025_04_23` 為 1328 + 672，`2025_05_09` 為 1660 + 840）。
+- 沒列分組數的 checkpoint 沒有 `data_paths.json`，無法得知每個結構分在哪一組。
+
+每個 checkpoint 的完整設定看資料夾內的檔案：
+
+- `training_args.json`：資料集（`dataset_name`＋`other_datasets`）、模型與訓練超參數
+- `data_paths.json`：每個結構屬於訓練、驗證或測試（2024-08 起才有）
+- `norm_dict.json`：正規化範圍，推論時必須與模型成對使用
+- `Models/model_Best.pt`：驗證 loss 最低的權重
+
+### 舊名對照
+
+資料集與 `Results\` 的資料夾事後改過名，checkpoint 裡的紀錄保留訓練當時的名稱。紀錄不更動，對照如下：
+
+| 紀錄中的名稱 | 出現在 | 現在的 `Data\` 名稱 | 依據 |
+|---|---|---|---|
+| `15-TaiwanSection_MCE_1000`、`15-TaiwanSection_MCE_1001-2000` | `2023_12_05` 的 `training_args.json` | `TaiwanMoreSection_MCE_0001_2000` | 推定：斷面種類數（15）與結構總數（2000）相符 |
+| `AdjustedMore_TaiwanSection_MCE_0001-2000`、`..._2001-3000` | `2024_01_12`、`2024_01_14` 的 `training_args.json` | `TaiwanAdjustedMoreSection_MCE_0001-2000`、`..._2001-3000` | 推定：名稱與編號範圍相符 |
+| `TaiwanAdjustedSection_MoreYFeature_BSE-1_0001-1000`、`BSE-2` | `2024_08_20`（兩個）的 `data_paths.json` | `TaiwanSection_MoreYFeature_BSE-1_0001-1000`、`BSE-2` | 同一 checkpoint 的 `training_args.json` 已是新名 |
+
+### 資料量的影響
+
+2000 筆主要用於 GraphLSTM 的論文；3000 筆主要用於 GraphRL 需要的代理模型，以更多資料換取更好的表現，三個 3000 筆的 checkpoint 都用 MCE 資料集。
+
+`2025_04_23`、`2025_05_09`、`2025_05_19` 的設定只差資料量，`2025_05_19` 最好，因此成為 GraphRL 的預設：
+
+| checkpoint | 資料量 | Disp（整段／峰值） | My（整段／峰值） | Mz（整段／峰值） |
+|---|---|---|---|---|
+| `2025_04_23` | 2000 | 0.844／0.973 | 0.879／0.956 | 0.886／0.949 |
+| `2025_05_09` | 2500 | 0.891／0.977 | 0.880／0.958 | 0.905／0.955 |
+| `2025_05_19` | 3000 | 0.933／0.983 | 0.940／0.969 | 0.940／0.967 |
+
+數值取自各 checkpoint 的 `opensees_graph_inference_acc.txt`（`inference.py` 產生），只計三者都沒拿來訓練或驗證的 52 個結構。樣本少，適合看趨勢，不適合當精確的誤差估計。
+
+## 應用（GraphRL）
+
+GraphRL 以 `load_simulator.py` 讀取 checkpoint 的 `training_args.json`、`norm_dict.json`、`Models/model_Best.pt`。哪支程式用哪個 checkpoint、地震的方向對應，見 [GraphRL 的模擬器 README](https://github.com/JackLi0711/GraphRL-StoryLevel/blob/main/NonlinearDynamicAnalysisSimulator/README.md)。
+
+GraphRL 預設的 11 筆地震（`selected_ground_motions_World_processed_one_scaling_MCE`）全部選自 `GroundMotions_World_processed_BSE-2` 再縮放，與 MCE 資料集出自同一個地震庫。
+
+## 核對方式
+
+2026-12-29 核對：
+
+- 資料集對應：比對 `training_args.json`、`data_paths.json` 與 `Data\` 的資料夾名稱；`2024_11_07` 起的 checkpoint，`data_paths.json` 列出的結構全部找得到。
+- 地震庫與 `graph.y` 維度：每個資料集抽 8 個結構，讀圖中的 `gm_X_name` 與 `y`。
+- `MCE` 與 `MCE_OpenSees`：兩段各抽 60 個結構，`structure.ipt`、`modal.ipt`、`ground_motion_1.txt` 的 md5 全部相同，圖檔全部不同；再各抽 5 個結構比對圖的內容，只有 `graph.x` 第 9–22 欄不同。
+- 斷面池：六個資料集（三種斷面池都有）各讀前 60 個結構的 `structure.ipt`，出現的梁斷面為 9 或 15 種，與命名規則一致。
+- GraphRL 的三個複本：`model_Best.pt`、`training_args.json`、`norm_dict.json` 的 md5 與 `Results\` 相同。
