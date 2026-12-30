@@ -60,7 +60,7 @@ D:\GraphRL_StoryLevel_GitHub\NonlinearDynamicAnalysisSimulator\trained_GraphLSTM
   - `TaiwanAdjustedMoreSection`：台灣常用斷面，梁柱各 15 種（斷面表的第 0–14 項，即 `BEAM_SECTION_DATASET[0:15]`、`COLUMN_SECTION_DATASET[0:15]`；接手後主要使用）
 - **地震強度**：`BSE-1`／`DBE` 是設計基準地震，`BSE-2`／`MCE` 是最大考量地震。兩種寫法強度等級相同、地震庫也相同，差別在 NRHA 資料集由誰產生：`BSE-1`、`BSE-2` 為 Tony，`DBE`、`MCE` 為接手後。
 - **`MoreYFeature`**：`graph.y` 補上 momentY（6）與 shearZ（6），最後一維由 18 增為 30（acc 2、vel 2、disp 2、My 6、Mz 6、Sy 6、Sz 6）。
-- **`OpenSees`**：圖中的模態特徵（`graph.x` 第 9–22 欄）由 PISA3D 的結果換成 OpenSees 算出的結果；歷時反應 `graph.y` 不變，仍是 PISA3D 的分析結果。
+- **`OpenSees`**：圖中的模態特徵（`graph.x` 第 9–22 欄）由 PISA3D 的結果換成 OpenSees 算出的結果；歷時反應 `graph.y` 不變，仍是 PISA3D 的分析結果。會多做這一版，是因為 GraphRL 的結構分析後來由 PISA3D 改用 OpenSeesPy，代理模型的輸入要跟著一致；只重現 GraphLSTM 的訓練結果時用不到。
 - **`0001-2000`、`2001-3000`**：結構編號範圍。
 
 ## 代理模型（`Results\`）
@@ -158,6 +158,25 @@ git checkout 640706f -- Results/2023_03_26__10_35_37
 
 數值取自各 checkpoint 的 `opensees_graph_inference_acc.txt`（`inference.py` 產生），只計三者都沒拿來訓練或驗證的 52 個結構。樣本少，適合看趨勢，不適合當精確的誤差估計。
 
+## 重現訓練結果
+
+要重現 GraphLSTM 的訓練，用以下兩版。兩版的模型設定與超參數相同，差別在資料集與資料量，圖中的模態特徵都來自 PISA3D。
+
+| | 論文發布版 | Jack 版 |
+|---|---|---|
+| 資料集 | `TaiwanSection_MoreYFeature_BSE-1_0001-1000`＋`BSE-2_0001-1000` | `TaiwanAdjustedMoreSection_MoreYFeature_MCE_0001-2000`＋`2001-3000` |
+| 對照 checkpoint | `2024_08_20__16_51_02` | `2024_11_07__07_17_12` |
+| 資料量／大小 | 2000／約 52 GB | 3000／約 77 GB |
+| test 準確度（整段／峰值） | 0.924／0.979 | 0.951／0.983 |
+| 訓練時間（Tesla V100 32GB） | 約 3.5 天 | 約 5 天 |
+| 只靠 seed 731 重現資料切分 | 可以 | 不行，300 個 test 結構只有 119 個相同 |
+
+準確度取自 `record.log` 中驗證 loss 最低的 epoch。
+
+- **程式**：用 `new_sections` 分支。`train.py` 預設是 Jack 版的資料集；要訓練論文發布版，需直接改程式裡的 `--dataset_name`、`--other_datasets`、`--data_num` 預設值（`--other_datasets` 從命令列傳入會解析錯誤）。
+- **資料切分**：以 checkpoint 內的 `data_paths.json` 為準。切分取決於讀取資料夾的順序，換一台電腦可能就不同；`train.py` 目前還不能讀入既有的切分。切分不同時，test 準確度不能直接與上表比較，也不能拿原 checkpoint 在新的 test 集上評估，因為其中會有它訓練過的結構。
+- **記憶體**：`train.py` 會一次載入整個資料集，正規化時再複製一份。估計論文發布版至少需要 100 GB RAM，Jack 版 150 GB（未實測）。
+
 ## 應用（GraphRL）
 
 GraphRL 以 `load_simulator.py` 讀取 checkpoint 的 `training_args.json`、`norm_dict.json`、`Models/model_Best.pt`。哪支程式用哪個 checkpoint、地震的方向對應，見 [GraphRL 的模擬器 README](https://github.com/JackLi0711/GraphRL-StoryLevel/blob/main/NonlinearDynamicAnalysisSimulator/README.md)。
@@ -179,3 +198,5 @@ GraphRL 預設的 11 筆地震（`selected_ground_motions_World_processed_one_sc
 - 論文發布版：公開 repo 的 `model_Best.pt`、`norm_dict.json`、`data_paths.json`、`record.log` 與本機相同；`training_args.json` 只有資料集名稱不同（公開版為舊名）。
 - 地震庫：公開 repo 兩個強度各 176 個檔案，與本機內容全部相同（忽略換行字元）。
 - 載入 checkpoint 重算部分 test 結構的準確度（整段／峰值）：論文發布版 60 個為 0.914／0.980，Tony 版 68 個為 0.937／0.981，與紀錄接近。沒有重新訓練。
+- 資料切分：在本機（Windows）以 seed 731 模擬 `train.py` 的抽樣，與各 checkpoint 的 `data_paths.json` 比對 test 集。
+- 載入 `2024_11_07__07_17_12` 重算 60 個 test 結構的準確度為 0.948／0.982，與紀錄接近。
