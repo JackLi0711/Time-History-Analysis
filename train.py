@@ -10,34 +10,35 @@ import torch.optim as optim
 
 from tqdm import tqdm
 from pathlib import Path
-from copy import deepcopy
 from datetime import datetime
 from torch.utils.data import random_split
 from torch_geometric.loader import DataLoader
-from argparse import ArgumentParser, Namespace
+from argparse import ArgumentParser, BooleanOptionalAction, Namespace
 
 import sys
 sys.path.append("../")
 from Models.LSTM import *
 from Models.losses import *
-from Utils import plot, utils, dataset, accuracy, visualize, normalization
+from Utils import plot, utils, dataset, accuracy, visualize, normalization, split
 
 
 def parse_args() -> Namespace:
     parser = ArgumentParser()
 
     # comment
-    parser.add_argument("--comment", type=str, default='AdjustedMoreSection, AbsAcc, MoreYFeatures(My, Sz), with neglect_beam_My_Sz')
+    parser.add_argument("--comment", type=str, default=None)
 
     # checkpoint
-    parser.add_argument("--ckpt_dir", type=Path, default="../Results/Nonlinear_Dynamic_Analysis_WorldGM_TaiwanAdjustedMoreSection_MoreYFeature_MCE")
+    parser.add_argument("--ckpt_dir", type=Path, default=None, help="default: next to --split_from, or a folder under ../Results")
 
     # dataset
-    parser.add_argument("--dataset_name", type=str, default="Nonlinear_Dynamic_Analysis_WorldGM_TaiwanAdjustedMoreSection_MoreYFeature_MCE_0001-2000")
-    parser.add_argument("--other_datasets", type=list, default=["Nonlinear_Dynamic_Analysis_WorldGM_TaiwanAdjustedMoreSection_MoreYFeature_MCE_2001-3000"])
+    parser.add_argument("--split_from", type=Path, default=None, help="checkpoint folder: reuse its structures, train/valid/test groups and sampled nodes")
+    parser.add_argument("--data_root", type=Path, default="../Data", help="folder that contains the datasets")
+    parser.add_argument("--dataset_name", type=str, default=None, help="main dataset (default: see Utils/split.py)")
+    parser.add_argument("--other_datasets", type=str, nargs="*", default=None, help="extra datasets, separated by spaces")
     parser.add_argument("--whatAsNode", type=str, default='NodeAsNode')
-    parser.add_argument("--data_num", type=int, default=3000)
-    parser.add_argument("--random_sample", type=bool, default=True, help="whether random sample node for each graph in the dataset")
+    parser.add_argument("--data_num", type=int, default=None, help="default: all structures")
+    parser.add_argument("--random_sample", action=BooleanOptionalAction, default=True, help="whether random sample node for each graph in the dataset")
     parser.add_argument("--timesteps", type=int, default=1400)
     parser.add_argument("--train_split_ratio", type=list, default=[0.7, 0.2, 0.1])
 
@@ -65,7 +66,7 @@ def parse_args() -> Namespace:
     parser.add_argument("--epoch_num", type=int, default=300)
     parser.add_argument("--batch_size", type=int, default=12)  # record.log: 17 | GitHub, Overleaf: 12
     parser.add_argument("--random_seed", type=int, default=731, help="fixed random seed")
-    parser.add_argument("--neglect_beam_My_Sz", action="store_true", default=True, help="neglect beams' My, Sz in the loss, accuracy calculation")
+    parser.add_argument("--neglect_beam_My_Sz", action=BooleanOptionalAction, default=True, help="neglect beams' My, Sz in the loss, accuracy calculation")
 
     # others
     parser.add_argument("--yield_factor", type=float, default=0.90)
@@ -104,6 +105,15 @@ def set_random_seed(SEED: int):
 
 
 def main(args):
+    # datasets and split, checked before anything is written or loaded
+    data_split = split.resolve_data_args(args)
+    if data_split is not None:
+        structures = [s for group in split.GROUPS for s in data_split[group]]
+        sampled_indexes = [index for group in split.GROUPS for index in data_split[group].values()]
+        split.check_structures(structures, args.data_root)
+    else:
+        structures, sampled_indexes = None, None
+
     # args, logger setting
     date_str = datetime.now().strftime("%Y_%m_%d__%H_%M_%S")
     args.ckpt_dir = args.ckpt_dir / date_str
@@ -111,6 +121,8 @@ def main(args):
     logger = get_loggings(args.ckpt_dir)
     logger.info(f"ckpt_dir: {args.ckpt_dir}")
     logger.info(args)
+    if data_split is None:
+        logger.warning("New data split: its accuracy cannot be compared directly with existing checkpoints. Use --split_from to reuse a split.")
 
     model_dir =  args.ckpt_dir / "Models"
     model_dir.mkdir(parents=True, exist_ok=True)
@@ -128,12 +140,15 @@ def main(args):
                                        graph_type=args.whatAsNode,
                                        data_num=args.data_num,
                                        timesteps=args.timesteps,
-                                       other_folders=args.other_datasets)
+                                       other_folders=args.other_datasets,
+                                       data_root=args.data_root,
+                                       structures=structures)
+    args.data_num = len(dset)
     logger.info(f"Num of structure graph: {len(dset)}")
     logger.info(f"structure_1 graph data: {dset[0]}\n")
 
     # normalization
-    dataset_norm, norm_dict = normalization.normalize_dataset(dset, random_sample=args.random_sample)
+    dataset_norm, norm_dict = normalization.normalize_dataset(dset, random_sample=args.random_sample, sampled_indexes=sampled_indexes)
     logger.info(f"Normlization structure_1 graph: {dataset_norm[0]}")
     logger.info(f"Normalized feastures: \n{norm_dict}\n")
 
@@ -144,10 +159,15 @@ def main(args):
 
     # spilt into train_dataset, valid dataset and test dataset
     data_num = len(dataset_norm)
-    train_ratio, valid_ratio, test_ratio = args.train_split_ratio
-    train_num, valid_num = int(data_num*train_ratio), int(data_num*valid_ratio)
-    test_num = data_num - train_num - valid_num
-    train_index, valid_index, test_index = random_split(list(range(data_num)), [train_num, valid_num, test_num])
+    if data_split is not None:
+        # structures were loaded in the order train, valid, test
+        train_num, valid_num = len(data_split["train"]), len(data_split["valid"])
+        train_index, valid_index, test_index = range(train_num), range(train_num, train_num + valid_num), range(train_num + valid_num, data_num)
+    else:
+        train_ratio, valid_ratio, test_ratio = args.train_split_ratio
+        train_num, valid_num = int(data_num*train_ratio), int(data_num*valid_ratio)
+        test_num = data_num - train_num - valid_num
+        train_index, valid_index, test_index = random_split(list(range(data_num)), [train_num, valid_num, test_num])
     train_dataset = [dataset_norm[i] for i in list(train_index)]
     valid_dataset = [dataset_norm[i] for i in list(valid_index)]
     test_dataset = [dataset_norm[i] for i in list(test_index)]
@@ -178,10 +198,8 @@ def main(args):
     output_dim = y_finish - y_start
 
     # save trainig arguments, norm_dict
-    args_temp = deepcopy(args)
-    args_temp.ckpt_dir = str(args_temp.ckpt_dir)
     with open(args.ckpt_dir / 'training_args.json', 'w') as f:
-        json.dump(vars(args_temp), f, indent=4)
+        json.dump(vars(args), f, indent=4, default=str)  # str: Path
 
     norm_dict_save = {}
     for key in norm_dict.keys():
@@ -197,6 +215,10 @@ def main(args):
     data_paths['test'] = [graph.path for graph in test_dataset]
     with open(args.ckpt_dir / 'data_paths.json', 'w') as f:
         json.dump(data_paths, f, indent=4)
+
+    # save the split together with the sampled nodes, for evaluate.py and --split_from
+    split.save_split(args.ckpt_dir, {group: {graph.path: graph.sampled_index for graph in graphs}
+                                     for group, graphs in zip(split.GROUPS, [train_dataset, valid_dataset, test_dataset])})
 
     # construct model
     model_constructor_args = {
@@ -434,7 +456,7 @@ def main(args):
     visualize.visualize_graph_embedding(model, args.ckpt_dir, test_dataset, "test", norm_dict, args.batch_size)
 
     # visualize response
-    for structure_index in range(args.plot_num):
+    for structure_index in range(min(args.plot_num, len(train_dataset), len(valid_dataset), len(test_dataset))):
         print(f"\n Plotting structure {structure_index}:")
 
         visualize.visualize_ground_motion(args.ckpt_dir, train_dataset, "train", norm_dict, index=structure_index)
@@ -463,5 +485,8 @@ def main(args):
 
 if __name__ == "__main__":
 	args = parse_args()
-	main(args)
+	try:
+		main(args)
+	except split.SplitError as e:
+		sys.exit(f"Error: {e}")
 
