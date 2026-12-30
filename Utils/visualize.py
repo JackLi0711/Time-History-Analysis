@@ -560,6 +560,11 @@ def visualize_graph_attention(model, ckpt_dir, dataset, dataset_name, norm_dict,
 
 
 def visualize_graph_embedding(model, ckpt_dir, dataset, dataset_name, norm_dict, batch_size):
+    perplexity = 40
+    if len(dataset) <= perplexity:
+        print(f"Skip {dataset_name} graph embedding tsne: needs more than {perplexity} structures, got {len(dataset)}.")
+        return
+
     print(f"Visualizing {dataset_name} --  graph embedding tsne......")
     # Make directory
     save_dir = ckpt_dir / dataset_name / "graph_embedding_tsne"  # /train/graph_embedding_tsne/period.png
@@ -596,7 +601,7 @@ def visualize_graph_embedding(model, ckpt_dir, dataset, dataset_name, norm_dict,
         plt.savefig(save_dir / f"{name}.png")
         plt.close()
         
-    tsne = TSNE(n_components=2, init='random', perplexity=40, n_iter=1000).fit_transform(graph_embedding)
+    tsne = TSNE(n_components=2, init='random', perplexity=perplexity, n_iter=1000).fit_transform(graph_embedding)
     plot_TSNE(tsne, label1, color="X span number", name="x_span_num")
     plot_TSNE(tsne, label2, color="Story number", name="story_num")
     plot_TSNE(tsne, label3, color="Z span number", name="z_span_num")

@@ -8,13 +8,15 @@ from torch.utils.data import Dataset
 
 
 class GroundMotionDataset(Dataset):
-    def __init__(self, folder="Linear_Dynamic_Analysis", graph_type="NodeAsNode", data_num=5, timesteps=2000, other_folders=[]):
-        self.root = "../Data"
+    def __init__(self, folder="Linear_Dynamic_Analysis", graph_type="NodeAsNode", data_num=5, timesteps=2000, other_folders=[], data_root="../Data", structures=None):
+        # structures: ["<dataset>/<structure>", ...], load exactly these in this order instead of drawing data_num from the folders
+        self.root = data_root
         folder = join(self.root, folder)
         other_folders = [join(self.root, other_folder) for other_folder in other_folders]
         self.folder = folder
         self.other_folders = other_folders
         self.data_num = data_num
+        self.structures = structures
         self.graphs = self.load(self.folder, graph_type, data_num, timesteps)
 
 
@@ -23,16 +25,19 @@ class GroundMotionDataset(Dataset):
         batch = 10
         graphs = []
 
-        # random.seed(731)
-        all_folders = os.listdir(folder)
-        all_folders = [join(folder, f) for f in all_folders]
-        for other_folder in self.other_folders:
-            other_folders = os.listdir(other_folder)
-            other_folders = [join(other_folder, f) for f in other_folders]
-            all_folders += other_folders
-        
-        random.shuffle(all_folders)
-        selected_folders = all_folders[:data_num]
+        if self.structures is not None:
+            selected_folders = [join(self.root, s) for s in self.structures]
+        else:
+            # random.seed(731)
+            all_folders = os.listdir(folder)
+            all_folders = [join(folder, f) for f in all_folders]
+            for other_folder in self.other_folders:
+                other_folders = os.listdir(other_folder)
+                other_folders = [join(other_folder, f) for f in other_folders]
+                all_folders += other_folders
+            
+            random.shuffle(all_folders)
+            selected_folders = all_folders[:data_num]
         for folder_name in tqdm(selected_folders):
             gm_path_1 = join(folder_name, "ground_motion_1.txt")
             gm_path_2 = join(folder_name, "ground_motion_2.txt")

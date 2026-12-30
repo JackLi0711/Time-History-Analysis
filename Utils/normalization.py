@@ -180,15 +180,19 @@ def structureSampling(normed_graph, norm_dict, random_sample):
 
 
 # Normalize the whole dataset.
-def normalize_dataset(dataset, norm_dict=None, random_sample=False):
+# sampled_indexes: the sampled nodes of each graph, used instead of sampling again.
+def normalize_dataset(dataset, norm_dict=None, random_sample=False, sampled_indexes=None):
     if norm_dict is None:
         norm_dict = dict()
         norm_dict = get_norm_dict(dataset, norm_dict)
         
     normed_dataset = []
-    for graph in dataset:
+    for i, graph in enumerate(dataset):
         graph_norm = normalize(graph, norm_dict)
-        graph_norm = structureSampling(graph_norm, norm_dict, random_sample)
+        if sampled_indexes is not None:
+            graph_norm.sampled_index = tuple(sampled_indexes[i])
+        else:
+            graph_norm = structureSampling(graph_norm, norm_dict, random_sample)
         normed_dataset.append(graph_norm)
 
     return normed_dataset, norm_dict

@@ -92,6 +92,7 @@ D:\GraphRL_StoryLevel_GitHub\NonlinearDynamicAnalysisSimulator\trained_GraphLSTM
 
 - `training_args.json`：資料集（`dataset_name`＋`other_datasets`）、模型與訓練超參數
 - `data_paths.json`：每個結構屬於訓練、驗證或測試（2024-08 起才有）
+- `data_path_and_sample_index.json`：完整的資料切分，即分組加上每個結構的抽樣節點；論文發布版、Jack 版與之後訓練的 checkpoint 都有
 - `norm_dict.json`：正規化範圍，推論時必須與模型成對使用
 - `Models/model_Best.pt`：驗證 loss 最低的權重
 
@@ -179,24 +180,76 @@ python -c "import torch, train, inference; print(torch.cuda.is_available())"
 - 只在 Windows 11、RTX 4080 測試過；Linux 有對應的安裝檔，但未實測。
 - `Interpretability/interpretability.py` 需要的 `captum` 沒有列入，因為該程式與目前的 `Utils/normalization.py` 不相容，無法執行。
 
-## 重現訓練結果
+## 下載資料
 
-要重現 GraphLSTM 的訓練，用以下兩版。兩版的模型設定與超參數相同，差別在資料集與資料量，圖中的模態特徵都來自 PISA3D。
+資料集與 checkpoint 放在雲端硬碟，不公開連結，請向 repo 擁有者索取權限。
+
+| 版本 | 資料集（`.zip`） | checkpoint（`.zip`） |
+|---|---|---|
+| 論文發布版 | `Nonlinear_Dynamic_Analysis_WorldGM_TaiwanSection_MoreYFeature_BSE-1_0001-1000`、`..._BSE-2_0001-1000`（共約 35 GB） | `2024_08_20__16_51_02` |
+| Jack 版 | `Nonlinear_Dynamic_Analysis_WorldGM_TaiwanAdjustedMoreSection_MoreYFeature_MCE_0001-2000`、`..._MCE_2001-3000` | `2024_11_07__07_17_12` |
+
+解壓縮後放成以下結構，`Data` 與 `Results` 在 repo 的隔壁：
+
+```
+<任意資料夾>/
+├── Time-History-Analysis/        本 repo
+├── Data/
+│   └── <資料集>/structure_<N>_World_processed/
+└── Results/
+    └── <資料夾>/<時間戳>/         checkpoint，內有 training_args.json
+```
+
+資料集放在別處時，`train.py` 和 `evaluate.py` 都可以用 `--data_root <路徑>` 指定。程式會先檢查需要的結構是否齊全，缺檔就停止並列出缺了哪些。
+
+## 重現
+
+用詞定義見 [GLOSSARY.md](GLOSSARY.md)。可以重現的是以下兩版，模型設定與超參數相同，差別在資料集與資料量，圖中的模態特徵都來自 PISA3D。
 
 | | 論文發布版 | Jack 版 |
 |---|---|---|
 | 資料集 | `TaiwanSection_MoreYFeature_BSE-1_0001-1000`＋`BSE-2_0001-1000` | `TaiwanAdjustedMoreSection_MoreYFeature_MCE_0001-2000`＋`2001-3000` |
 | 對照 checkpoint | `2024_08_20__16_51_02` | `2024_11_07__07_17_12` |
-| 資料量／大小 | 2000／約 52 GB | 3000／約 77 GB |
-| test 準確度（整段／峰值） | 0.924／0.979 | 0.951／0.983 |
+| 資料量／大小（解壓後） | 2000／約 52 GB | 3000／約 77 GB |
+| test 紀錄準確度（整段／峰值） | 0.9239／0.9794 | 0.9513／0.9828 |
 | 訓練時間（Tesla V100 32GB） | 約 3.5 天 | 約 5 天 |
-| 只靠 seed 731 重現資料切分 | 可以 | 不行，300 個 test 結構只有 119 個相同 |
 
-準確度取自 `record.log` 中驗證 loss 最低的 epoch。
+### 第一步：驗證 checkpoint
 
-- **程式**：用 `main` 分支。`train.py` 預設是 Jack 版的資料集；要訓練論文發布版，需直接改程式裡的 `--dataset_name`、`--other_datasets`、`--data_num` 預設值（`--other_datasets` 從命令列傳入會解析錯誤）。
-- **資料切分**：以 checkpoint 內的 `data_paths.json` 為準。切分取決於讀取資料夾的順序，換一台電腦可能就不同；`train.py` 目前還不能讀入既有的切分。切分不同時，test 準確度不能直接與上表比較，也不能拿原 checkpoint 在新的 test 集上評估，因為其中會有它訓練過的結構。
+訓練前先做，確認環境與資料都正確，只需要幾分鐘：
+
+```
+python evaluate.py ../Results/<資料夾>/2024_08_20__16_51_02
+```
+
+最後應印出 `MATCH`，表示 test 準確度與 `record.log` 相同。
+
+- 預設只計抽樣節點。加上 `--all_nodes` 會改計全部節點，這是另一種指標，不能與紀錄準確度比較。
+- 沒有 `data_path_and_sample_index.json` 的 checkpoint（例如 OpenSees 版）只能用 `--all_nodes`。
+
+### 第二步：重現訓練
+
+```
+python train.py --split_from ../Results/<資料夾>/2024_08_20__16_51_02
+```
+
+資料集、分組與抽樣節點全部沿用該 checkpoint。結果存在同一個 `<資料夾>` 底下的新時間戳資料夾，再用 `evaluate.py` 驗證。
+
+- **判定標準**：test 整段與峰值準確度，與對照 checkpoint 相差都在 ±0.01 以內。這是暫定值，尚未經過重複訓練驗證。
 - **記憶體**：`train.py` 會一次載入整個資料集，正規化時再複製一份。估計論文發布版至少需要 100 GB RAM，Jack 版 150 GB（未實測）。
+- **顯示記憶體**：batch 12 一般約 9 GB；test 集最大的 12 個結構湊成一批時約 20 GB。建議 24 GB 以上。
+
+### 使用新的切分
+
+不給 `--split_from` 時會隨機切分，用於訓練新的資料集：
+
+```
+python train.py --dataset_name <主要資料集> --other_datasets <附加資料集 1> <附加資料集 2>
+```
+
+新切分的 test 準確度不能與既有 checkpoint 直接比較，也不能拿既有 checkpoint 在新的 test 集上評估，因為其中會有它訓練過的結構。
+
+隨機切分取決於讀取資料夾的順序，只靠相同的 seed 不一定能重現：在本機以 seed 731 抽樣，論文發布版的切分相同，Jack 版的 300 個 test 結構只有 119 個相同。
 
 ## 應用（GraphRL）
 
