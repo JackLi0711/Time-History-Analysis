@@ -77,7 +77,7 @@ D:\GraphRL_StoryLevel_GitHub\NonlinearDynamicAnalysisSimulator\trained_GraphLSTM
 | `TaiwanAdjustedMoreSection_MCE` | `2024_01_12__14_48_26` | `TaiwanAdjustedMoreSection_MCE_0001-2000` ¹ | 2000 | — |
 | 同上 | `2024_01_14__00_07_29` | 上列＋`..._2001-3000` ¹ | 3000 | — |
 | `TaiwanSection_MoreYFeature_DBE1000+MCE1000` | `2024_08_20__15_54_56` | `TaiwanSection_MoreYFeature_BSE-1`＋`BSE-2` ² | 2000（1400／400／200） | — |
-| 同上 | `2024_08_20__16_51_02` | 同上 ² | 2000（1400／400／200） | — |
+| 同上 | `2024_08_20__16_51_02`（**論文發布版**） | 同上 ² | 2000（1400／400／200） | — |
 | `TaiwanAdjustedMoreSection_MoreYFeature_MCE` | `2024_11_07__07_17_12` | `..._MoreYFeature_MCE_0001-2000`＋`2001-3000` | 3000（2100／600／300） | 有複本；PISA 階段使用 |
 | `TaiwanAdjustedMoreSection_MoreYFeature_MCE_OpenSees` | `2025_04_23__13_18_19` | `..._MCE_OpenSees_0001-2000`＋`2001-3000` ³ | 2000（1400／400／200） | 有複本；未使用 |
 | 同上 | `2025_05_09__22_48_35` | 同上 ³ | 2500（1750／500／250） | — |
@@ -95,6 +95,36 @@ D:\GraphRL_StoryLevel_GitHub\NonlinearDynamicAnalysisSimulator\trained_GraphLSTM
 - `norm_dict.json`：正規化範圍，推論時必須與模型成對使用
 - `Models/model_Best.pt`：驗證 loss 最低的權重
 
+### 論文使用的 checkpoint
+
+論文的公開 repo [CMMAi/GraphLSTM-nonlinear-dynamic-analysis](https://github.com/CMMAi/GraphLSTM-nonlinear-dynamic-analysis) 先後放過兩個 checkpoint：
+
+| | 論文發布版（現行） | Tony 版（初次公開） |
+|---|---|---|
+| checkpoint | `2024_08_20__16_51_02` | `2023_03_26__10_35_37` |
+| 公開 repo 的位置 | `main` 的 `Results/2024_08_20__16_51_02/` | 只在 git 歷史：2024-04 的 `452c2ee` 加入，2024-09 的 `eb58692` 換成現行版 |
+| 本機 `Results\` | 有 | 無，需從公開 repo 的歷史取回 |
+| 資料集 | `TaiwanSection_MoreYFeature_BSE-1_0001-1000`＋`BSE-2_0001-1000` | `TaiwanSection_BSE-2`＋`BSE-1` |
+| 資料量 | 2000（1400／400／200） | 2000（實際載入 1999，`BSE-2` 的 `structure_817` 缺圖檔） |
+| `graph.y` 維度 | 30 | 18 |
+| 加速度 | 絕對加速度 | 相對加速度 |
+| 訓練設定 | batch 12、300 epoch、seed 731、`neglect_beam_My_Sz=True` | batch 17、300 epoch |
+| test 準確度（整段／峰值） | 0.924／0.979 | 0.933／0.979 |
+| 可用的程式版本 | 本 repo `new_sections`，或公開 repo `main` | 本 repo `main` |
+
+- 兩版的資料集與預測目標不同，準確度不能直接比較。準確度取自各自 `record.log` 中驗證 loss 最低的 epoch。
+- 公開 repo 只附 10 個範例結構（取自 `TaiwanSection_MoreYFeature_BSE-2_0001-1000`），完整資料集只在本機 `Data\`。
+- 公開 repo 的地震庫 `GroundMotions_World_processed_DBE`、`_MCE` 就是本機的 `_BSE-1`、`_BSE-2`，內容相同。
+- Tony 版的 `norm_dict.json` 只存最大值；用本 repo 的程式推論前，要把每個值 `v` 改成 `[0, v]`。
+
+取回 Tony 版：
+
+```
+git clone https://github.com/CMMAi/GraphLSTM-nonlinear-dynamic-analysis.git
+cd GraphLSTM-nonlinear-dynamic-analysis
+git checkout 640706f -- Results/2023_03_26__10_35_37
+```
+
 ### 舊名對照
 
 資料集與 `Results\` 的資料夾事後改過名，checkpoint 裡的紀錄保留訓練當時的名稱。紀錄不更動，對照如下：
@@ -107,7 +137,7 @@ D:\GraphRL_StoryLevel_GitHub\NonlinearDynamicAnalysisSimulator\trained_GraphLSTM
 
 ### 資料量的影響
 
-2000 筆主要用於 GraphLSTM 的論文；3000 筆主要用於 GraphRL 需要的代理模型，以更多資料換取更好的表現，三個 3000 筆的 checkpoint 都用 MCE 資料集。
+2000 筆主要用於 GraphLSTM 的論文（見上方「論文使用的 checkpoint」）；3000 筆主要用於 GraphRL 需要的代理模型，以更多資料換取更好的表現，三個 3000 筆的 checkpoint 都用 MCE 資料集。
 
 `2025_04_23`、`2025_05_09`、`2025_05_19` 的設定只差資料量，`2025_05_19` 最好，因此成為 GraphRL 的預設：
 
@@ -134,3 +164,9 @@ GraphRL 預設的 11 筆地震（`selected_ground_motions_World_processed_one_sc
 - `MCE` 與 `MCE_OpenSees`：兩段各抽 60 個結構，`structure.ipt`、`modal.ipt`、`ground_motion_1.txt` 的 md5 全部相同，圖檔全部不同；再各抽 5 個結構比對圖的內容，只有 `graph.x` 第 9–22 欄不同。
 - 斷面池：六個資料集（三種斷面池都有）各讀前 60 個結構的 `structure.ipt`，出現的梁斷面為 9 或 15 種，與命名規則一致。
 - GraphRL 的三個複本：`model_Best.pt`、`training_args.json`、`norm_dict.json` 的 md5 與 `Results\` 相同。
+
+2026-12-30 核對：
+
+- 論文發布版：公開 repo 的 `model_Best.pt`、`norm_dict.json`、`data_paths.json`、`record.log` 與本機相同；`training_args.json` 只有資料集名稱不同（公開版為舊名）。
+- 地震庫：公開 repo 兩個強度各 176 個檔案，與本機內容全部相同（忽略換行字元）。
+- 載入 checkpoint 重算部分 test 結構的準確度（整段／峰值）：論文發布版 60 個為 0.914／0.980，Tony 版 68 個為 0.937／0.981，與紀錄接近。沒有重新訓練。
