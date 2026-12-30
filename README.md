@@ -110,12 +110,12 @@ D:\GraphRL_StoryLevel_GitHub\NonlinearDynamicAnalysisSimulator\trained_GraphLSTM
 | 加速度 | 絕對加速度 | 相對加速度 |
 | 訓練設定 | batch 12、300 epoch、seed 731、`neglect_beam_My_Sz=True` | batch 17、300 epoch |
 | test 準確度（整段／峰值） | 0.924／0.979 | 0.933／0.979 |
-| 可用的程式版本 | 本 repo `new_sections`，或公開 repo `main` | 本 repo `main` |
+| 可用的程式版本 | 本 repo `main`，或公開 repo `main` | 本 repo 的 tag `v1-tony-18dim` |
 
 - 兩版的資料集與預測目標不同，準確度不能直接比較。準確度取自各自 `record.log` 中驗證 loss 最低的 epoch。
 - 公開 repo 只附 10 個範例結構（取自 `TaiwanSection_MoreYFeature_BSE-2_0001-1000`），完整資料集只在本機 `Data\`。
 - 公開 repo 的地震庫 `GroundMotions_World_processed_DBE`、`_MCE` 就是本機的 `_BSE-1`、`_BSE-2`，內容相同。
-- Tony 版的 `norm_dict.json` 只存最大值；用本 repo 的程式推論前，要把每個值 `v` 改成 `[0, v]`。
+- Tony 版的 `norm_dict.json` 只存最大值；用本 repo 的程式（tag `v1-tony-18dim`）推論前，要把每個值 `v` 改成 `[0, v]`。
 
 取回 Tony 版：
 
@@ -173,7 +173,7 @@ git checkout 640706f -- Results/2023_03_26__10_35_37
 
 準確度取自 `record.log` 中驗證 loss 最低的 epoch。
 
-- **程式**：用 `new_sections` 分支。`train.py` 預設是 Jack 版的資料集；要訓練論文發布版，需直接改程式裡的 `--dataset_name`、`--other_datasets`、`--data_num` 預設值（`--other_datasets` 從命令列傳入會解析錯誤）。
+- **程式**：用 `main` 分支。`train.py` 預設是 Jack 版的資料集；要訓練論文發布版，需直接改程式裡的 `--dataset_name`、`--other_datasets`、`--data_num` 預設值（`--other_datasets` 從命令列傳入會解析錯誤）。
 - **資料切分**：以 checkpoint 內的 `data_paths.json` 為準。切分取決於讀取資料夾的順序，換一台電腦可能就不同；`train.py` 目前還不能讀入既有的切分。切分不同時，test 準確度不能直接與上表比較，也不能拿原 checkpoint 在新的 test 集上評估，因為其中會有它訓練過的結構。
 - **記憶體**：`train.py` 會一次載入整個資料集，正規化時再複製一份。估計論文發布版至少需要 100 GB RAM，Jack 版 150 GB（未實測）。
 
