@@ -4,6 +4,15 @@
 
 本文件是「NRHA 資料集 → 代理模型 → 應用」三者對應關係的正本。資料與模型都不在 git 裡，以下寫的是本機路徑。
 
+## 相關 repo
+
+| 專案 | Tony 開發版 | Jack 開發版 | 正式發布版 |
+|---|---|---|---|
+| GraphLSTM（NRHA 代理模型） | [ton731/time-history-analysis](https://github.com/ton731/time-history-analysis)（private） | [JackLi0711/Time-History-Analysis](https://github.com/JackLi0711/Time-History-Analysis) | [CMMAi/GraphLSTM-nonlinear-dynamic-analysis](https://github.com/CMMAi/GraphLSTM-nonlinear-dynamic-analysis) |
+| GraphRL（斷面設計最佳化） | [ton731/structure-section-optimization](https://github.com/ton731/structure-section-optimization)（private） | [JackLi0711/GraphRL-StoryLevel](https://github.com/JackLi0711/GraphRL-StoryLevel) | [CMMAi/GraphRL_Steel](https://github.com/CMMAi/GraphRL_Steel) |
+
+本 repo 是 GraphLSTM 的 Jack 開發版，接續 Tony 的版本開發。
+
 ## 三個資料夾的關係
 
 ```
