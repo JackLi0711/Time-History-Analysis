@@ -1,0 +1,22 @@
+# Python 3.9, NVIDIA GPU (CUDA 12.1 wheels). See README.md for setup steps.
+# Keep comments in ASCII: pip on Chinese Windows reads this file as cp950.
+
+--extra-index-url https://download.pytorch.org/whl/cu121
+--find-links https://data.pyg.org/whl/torch-2.1.0+cu121.html
+
+# Training and inference
+torch==2.1.0+cu121
+torch-geometric==2.4.0
+torch-scatter==2.1.2+pt21cu121
+numpy==1.26.2
+scipy==1.11.4
+scikit-learn==1.3.2
+matplotlib==3.8.0
+Pillow==10.0.1
+tqdm==4.65.0
+
+# OpenSees modal analysis (DataGeneration/opensees.py, imported by inference.py)
+openseespy==3.4.0.8
+
+# Ground motion preprocessing and spectrum plots
+eqsig==1.2.17

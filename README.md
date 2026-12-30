@@ -158,6 +158,27 @@ git checkout 640706f -- Results/2023_03_26__10_35_37
 
 數值取自各 checkpoint 的 `opensees_graph_inference_acc.txt`（`inference.py` 產生），只計三者都沒拿來訓練或驗證的 52 個結構。樣本少，適合看趨勢，不適合當精確的誤差估計。
 
+## 建立環境
+
+需要 NVIDIA 顯示卡與 conda。
+
+```
+conda create -n graphlstm python=3.9.18
+conda activate graphlstm
+pip install -r requirements.txt
+```
+
+確認安裝成功（應印出 `True`，且沒有錯誤）：
+
+```
+python -c "import torch, train, inference; print(torch.cuda.is_available())"
+```
+
+- **Python 請用 3.9.18**：conda 較新的 3.9（實測 3.9.25）少了 openseespy 需要的 `tcl86t.dll`，在 Windows 上 `inference.py` 會無法執行；`train.py` 不受影響。
+- **PyTorch 不要自行升級到 2.6 以上**：`torch.load` 的預設行為改變，可能無法讀取資料集的圖檔。
+- 只在 Windows 11、RTX 4080 測試過；Linux 有對應的安裝檔，但未實測。
+- `Interpretability/interpretability.py` 需要的 `captum` 沒有列入，因為該程式與目前的 `Utils/normalization.py` 不相容，無法執行。
+
 ## 重現訓練結果
 
 要重現 GraphLSTM 的訓練，用以下兩版。兩版的模型設定與超參數相同，差別在資料集與資料量，圖中的模態特徵都來自 PISA3D。
