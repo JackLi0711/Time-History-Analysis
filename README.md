@@ -52,6 +52,12 @@ D:\GraphRL_StoryLevel_GitHub\NonlinearDynamicAnalysisSimulator\trained_GraphLSTM
 - **`MCE_OpenSees` 由同名的 `MCE` 衍生**：同編號是同一個結構、同一筆地震，只有圖不同。其他名稱相近的資料集（例如有無 `MoreYFeature`）編號相同也不是同一個結構。
 - `..._MCE_OpenSees_0001-3000_norm_dict.json` 是兩段合計 3000 筆的正規化範圍，與 `2025_05_19` 的 `norm_dict.json` 內容相同。
 
+### 地震紀錄來源
+
+地震歷時下載自 [PEER NGA-West2](https://ngawest2.berkeley.edu/)，共 88 組，每組為 FN、FP 兩個水平方向，經前處理並縮放為 BSE-1 與 BSE-2 兩個強度；BSE-2 是 BSE-1 的 4/3 倍。每個結構資料夾內的 `ground_motion_1.txt`、`ground_motion_2.txt` 即取自這些紀錄。
+
+地震紀錄的著作權屬於加州大學董事會（The Regents of the University of California）。使用本資料集發表成果時，請依 PEER 的要求註明 Pacific Earthquake Engineering Research Center（PEER）。
+
 ### 命名規則
 
 - **斷面池**
@@ -258,6 +264,10 @@ GraphRL 以 `load_simulator.py` 讀取 checkpoint 的 `training_args.json`、`no
 GraphRL 預設的 11 筆地震（`selected_ground_motions_World_processed_one_scaling_MCE`）全部選自 `GroundMotions_World_processed_BSE-2` 再縮放，與 MCE 資料集出自同一個地震庫。
 
 ## 核對方式
+
+2026-12-31 核對：
+
+- 地震強度：BSE-1 與 BSE-2 的 176 個檔案逐一比對，全部是同一倍率 4/3。
 
 2026-12-29 核對：
 
